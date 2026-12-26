@@ -7,6 +7,7 @@ const navigation = createNavigation();
 let active = -2, previousFrame = 0, pendingFrame = 0, renderFire;
 let resizeTimer, intro;
 S.chromeK = S.reveal = 1;
+const sculpture = createCodeSculpture(select("#code-sculpture"));
 
 function showChapter(i) {
   active = i;
@@ -44,9 +45,11 @@ function paint(now = performance.now()) {
   // Let the sweep carry the backlight over to the next reading side.
   const right = TV.i % 2 ? TV.fe : 1 - TV.fe;
   const intensity = S.reduced ? Number(current !== -1) : sstep(.04,.41,TV.u);
+  sculpture.update(intensity, S.reduced);
   stage.style.setProperty("--chapter", intensity.toFixed(3));
   stage.style.setProperty("--lit-side", (20 + 60 * (S.reduced ? Number(current % 2 === 0) : right)).toFixed(2) + "%");
   const edge = renderChrome(TV, sp, now / 1000, dt);
+  revealRelief(TV, TV.f ? edge.front : 0, S.reduced);
   flame.hidden = !edge.fire || S.reduced;
   if (!flame.hidden) {
     renderFire ??= createFire(flame);
@@ -85,8 +88,16 @@ document.addEventListener("keydown", event => {
     if (key === "Escape") { closeMenu(); menu.focus(); }
     return;
   }
-  if (active === 8 && (key === "ArrowDown" || key === "PageDown" ||
-    (sheet.scrollTop > 0 && (key === "ArrowUp" || key === "PageUp")))) return;
+  if (active === 8) {
+    // Keep the sheet's own scrolling available on short screens.
+    if (key === "End" || key === "ArrowRight") {
+      event.preventDefault();
+      if (key === "End") sheet.scrollTop = sheet.scrollHeight;
+      return;
+    }
+    if (key === "ArrowDown" || key === "PageDown" ||
+       (sheet.scrollTop > 0 && (key === "ArrowUp" || key === "PageUp"))) return;
+  }
   const targets = {Home:-1, End:8, PageDown:active+1, PageUp:active-1,
     ArrowDown:active+1, ArrowUp:active-1, ArrowRight:active+1, ArrowLeft:active-1};
   if (Object.hasOwn(targets, key)) {
@@ -99,12 +110,13 @@ function remeasure() {
   lockupEl._w0 = -1;
   chapUI.forEach(ui => { ui._gk = null; });
   buildCopy();
+  sculpture.resize();
   wake();
 }
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   navigation.restore();
-  resizeTimer = setTimeout(() => { projectLattice(); remeasure(); }, 140);
+  resizeTimer = setTimeout(() => { projectLattice(); if (waveTile) projectRelief(); remeasure(); }, 140);
 });
 document.addEventListener("visibilitychange", wake);
 sheet.addEventListener("scroll", wake, {passive:true});
@@ -116,17 +128,22 @@ reduced.addEventListener("change", () => {
   wake();
 });
 
+sculpture.resize();
 paint();
 projectLattice();
-if (!S.reduced && "requestIdleCallback" in window) {
+function prepareChapters() {
+  if (!("requestIdleCallback" in window)) return;
   requestIdleCallback(() => {
-    if (!S.reduced && !document.hidden) renderFire ??= createFire(flame);
+    if (document.hidden) return;
+    if (!waveTile) projectRelief();
+    if (!S.reduced) renderFire ??= createFire(flame);
   });
 }
 if (!S.reduced && active === -1) {
-  intro = gsap.timeline({defaults:{ease:"power3.out"}});
+  intro = gsap.timeline({defaults:{ease:"power3.out"}, onComplete:prepareChapters});
   intro.from(".lk-mark", {clipPath:"inset(0 100% 0 0)", duration:.76, clearProps:"clipPath"})
     .from(".byline, .lk-line, .intro, .cta", {y:9, opacity:0, stagger:.06, duration:.52, clearProps:"transform,opacity"}, .09)
-    .from("#lattice", {opacity:.15, duration:1.05, clearProps:"opacity"},0);
-}
+    .from(sculpture.pose, {press:1, duration:1, ease:"power2.inOut", onUpdate:sculpture.draw}, 0)
+    .from("#code-sculpture", {y:16, duration:1.1, clearProps:"transform"},0);
+} else prepareChapters();
 document.body.dataset.ready = "true";

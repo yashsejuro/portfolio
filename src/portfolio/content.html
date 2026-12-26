@@ -1,7 +1,9 @@
 <div id="stage" aria-hidden="true">
   <canvas id="lattice"></canvas>
+  <canvas id="relief" hidden></canvas>
   <div class="shade"></div>
   <div class="chapter-light"></div>
+  <canvas id="code-sculpture"></canvas>
   <canvas id="gl" hidden></canvas>
 </div>
 <div id="track" aria-hidden="true"></div>
@@ -36,11 +38,11 @@
     <section class="lockup" id="lockup" aria-labelledby="name">
       <div class="byline"><s></s>Hubballi, India</div>
       <div class="lk-mark">
-        <h1 class="lk-word" id="name" tabindex="-1">Yash Divate</h1>
+        <h1 class="lk-word" id="name" aria-label="Yash Divate" tabindex="-1">Yash Divate</h1>
         <img class="lk-seal" src="/seal.svg" width="44" height="44" alt="">
       </div>
-      <p class="lk-line">BCA Student and Aspiring Software Developer</p>
-      <p class="intro">I build with Python, Django and Next.js and am seeking a software internship</p>
+      <p class="lk-line">BCA Student and Software Developer</p>
+      <p class="intro">I build with Python, Django and Next.js.</p>
       <a class="cta" href="#projects" data-go="2">View projects <svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
 
@@ -49,7 +51,7 @@
       <h2 class="big" id="about" tabindex="-1">About me</h2>
       <p class="lede">I’m Yash, a BCA student in Hubballi. I study Computer Science and build web apps, from a campus event platform to a tool that helps developers find code reviewers.</p>
       <div class="meta">
-        <div>Class of<b>2028</b></div><div>Looking for<b>A software internship</b></div>
+        <div>Class of<b>2028</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch1" aria-labelledby="skills">
@@ -65,7 +67,7 @@
       <h2 class="big" id="projects" tabindex="-1">Keystone</h2>
       <p class="lede">Keystone uses a FalkorDB graph of files, authors, reviews and co-changes to recommend pull-request reviewers. It explains each suggestion.</p>
       <div class="meta">
-        <div>Graph Hacks<b>Solo project</b></div><div>Technology<b>FalkorDB</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Graph Hacks<b>Solo project</b></div><div>Technology<b>FalkorDB</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch3" aria-labelledby="clubevents">
@@ -73,7 +75,7 @@
       <h2 class="big" id="clubevents" tabindex="-1">ClubEvents</h2>
       <p class="lede">Students can browse campus events by category, check available seats and register. ClubEvents has separate admin and user panels.</p>
       <div class="meta">
-        <div>Built during<b>Full-stack training</b></div><div>Framework<b>Django</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Built during<b>Full-stack training</b></div><div>Framework<b>Django</b></div>
       </div>
     </section>
     <section class="chapter" id="ch4" aria-labelledby="hygenious">
@@ -81,7 +83,7 @@
       <h2 class="big" id="hygenious" tabindex="-1">Hygenious</h2>
       <p class="lede">Our team started this experimental AI-assisted hygiene audit MVP at Hack Karnataka. It scores cleanliness from photos, rates issue severity and keeps an audit history. It does not replace official inspections.</p>
       <div class="meta">
-        <div>Technologies<b>Next.js, Node.js, MongoDB</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Technologies<b>Next.js, Node.js, MongoDB</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch5" aria-labelledby="careerly">
@@ -89,7 +91,7 @@
       <h2 class="big" id="careerly" tabindex="-1">Careerly</h2>
       <p class="lede">Careerly uses AI to score career paths for students. It identifies skill gaps, recommends projects and tracks internship applications.</p>
       <div class="meta">
-        <div>Technologies<b>Next.js, Supabase, Groq, Tailwind, Vercel</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Technologies<b>Next.js, Supabase, Groq, Tailwind, Vercel</b></div>
       </div>
     </section>
     <section class="chapter" id="ch6" aria-labelledby="experience">
@@ -119,7 +121,7 @@
         <div class="foot-intro">
           <div class="eyebrow"><s aria-hidden="true"></s>Contact</div>
           <h2 id="contact" tabindex="-1">Let’s connect.</h2>
-          <p class="say">I’m looking for a software internship. If you’re hiring or want to talk about a project, message me on LinkedIn.</p>
+          <p class="say">Want to talk about a project? Message me on LinkedIn.</p>
         </div>
         <div class="workshop-art" aria-hidden="true">
           <div class="signature">Yash <i>Divate</i><img src="/seal.svg" width="44" height="44" alt=""></div>

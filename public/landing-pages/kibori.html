@@ -651,7 +651,9 @@ svg { width: 19px; height: 19px; fill:none; stroke:currentColor; stroke-width:1.
 [tabindex="-1"]:focus { outline:none }
 #stage { isolation:isolate; background:#0c0907 }
 #stage > * {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
-#stage #lattice {height:calc(100% + 120px); top:-10px}
+#stage #lattice {height:calc(100% + 120px); top:-10px; opacity:calc(.16 + .84 * var(--chapter,0))}
+#stage #code-sculpture {inset:auto}
+#stage::before {content:""; position:absolute; inset:0; background:radial-gradient(ellipse 36% 53% at 76% 42%, #7635109c, #32140775 63%, transparent); opacity:calc(1 - var(--chapter,0))}
 #stage .shade {
   background:
    linear-gradient(90deg,#0b0806 3%,rgba(11,8,6,.985) 24%,rgba(11,8,6,.89) 39%,rgba(11,8,6,.13) 69%,rgba(11,8,6,.26) 95%),
@@ -703,7 +705,7 @@ svg { width: 19px; height: 19px; fill:none; stroke:currentColor; stroke-width:1.
 .lede { margin-top:clamp(14px,2.6vh,32px); max-width:min(44vw,39ch); font-size:clamp(21px,min(2.05vw,3.95vh),38px); line-height:1.3; color:#fff4e5; opacity:1 }
 .meta {max-width:49vw; margin-top:clamp(18px,4vh,48px); gap:clamp(20px,3vw,58px); font-size:clamp(10px,.83vw,13.5px); color:#deae84; line-height:1.5; letter-spacing:.1em}
 .meta b {font-size:clamp(14px,1.09vw,20px); margin-top:4px; text-wrap:balance}
-.meta b.pending {color:#dac8b7}
+.meta > div:only-child {grid-column:1 / -1}
 .steps {display:flex; align-items:center; justify-content:center; gap:12px}
 .steps button {display:grid; place-items:center; min-width:44px; height:44px; border:1px solid #e5b98070; padding:0 12px; font-size:16px}
 .steps button:hover {background:#edc69e26}
@@ -732,7 +734,7 @@ body[data-active="-1"] .index u.on::after {content:none}
 }
 #foot .wrap {row-gap:clamp(18px,4vh,60px)}
 #foot h2 {font-size:clamp(66px,8.5vw,144px); letter-spacing:-.025em}
-#foot .say {max-width:35ch; font-size:clamp(22px,2vw,36px); color:#51412e}
+#foot .say {max-width:35ch; text-wrap:balance; font-size:clamp(22px,2vw,36px); color:#51412e}
 #foot .workshop-art {align-items:center; justify-content:center; padding:0}
 .signature {position:relative; font:normal clamp(78px,8vw,143px)/.84 var(--serif); letter-spacing:-.05em; transform:rotate(-8deg); color:#392b1e}
 .signature i {display:block; margin-left:.32em}
@@ -743,8 +745,11 @@ body[data-active="-1"] .index u.on::after {content:none}
 .networks a:hover {background:#38291f; color:#fff4e4}
 .networks a svg {width:16px; height:16px}
 #foot .cols a {text-decoration:underline}
+#foot a:focus-visible {outline-color:#70291e; outline-offset:4px}
+#foot .paper-scroll:focus-visible {outline-color:#70291e}
 @media (max-width:820px) {
   :root {--edge:clamp(20px,5.8vw,42px)}
+  #stage::before {background:radial-gradient(ellipse 68% 40% at 50% 29%,#773409b0,transparent)}
   #stage .chapter-light {display:none}
   #stage .shade {opacity:1; background:linear-gradient(0deg,#0b0806 0% 40%,#0b0806c2 59%,#10070138 82%,#0b0705cd),linear-gradient(98deg,#0e08059c,transparent)}
   #stage #lattice {height:83%; width:130%; left:-15%; top:-8%}
@@ -808,6 +813,14 @@ body[data-active="-1"] .index u.on::after {content:none}
   .byline {margin-bottom:10px}
   .lk-line {font-size:21px}
 }
+@media (min-width:821px) and (min-height:541px) and (max-height:720px) {
+  body[data-active="-1"] .index {
+    grid-template-columns:repeat(2, auto auto);
+    column-gap:14px;
+    bottom:20px;
+  }
+  body[data-active="-1"] .index :nth-child(4n + 3) {margin-left:12px}
+}
 @media (min-width:821px) and (max-height:700px) {
   .lockup {bottom:auto}
   .chapter .lede {font-size:20px}
@@ -845,8 +858,10 @@ body[data-active="-1"] .index u.on::after {content:none}
 <body>
 <div id="stage" aria-hidden="true">
   <canvas id="lattice"></canvas>
+  <canvas id="relief" hidden></canvas>
   <div class="shade"></div>
   <div class="chapter-light"></div>
+  <canvas id="code-sculpture"></canvas>
   <canvas id="gl" hidden></canvas>
 </div>
 <div id="track" aria-hidden="true"></div>
@@ -881,11 +896,11 @@ body[data-active="-1"] .index u.on::after {content:none}
     <section class="lockup" id="lockup" aria-labelledby="name">
       <div class="byline"><s></s>Hubballi, India</div>
       <div class="lk-mark">
-        <h1 class="lk-word" id="name" tabindex="-1">Yash Divate</h1>
+        <h1 class="lk-word" id="name" aria-label="Yash Divate" tabindex="-1">Yash Divate</h1>
         <img class="lk-seal" src="/seal.svg" width="44" height="44" alt="">
       </div>
-      <p class="lk-line">BCA Student and Aspiring Software Developer</p>
-      <p class="intro">I build with Python, Django and Next.js and am seeking a software internship</p>
+      <p class="lk-line">BCA Student and Software Developer</p>
+      <p class="intro">I build with Python, Django and Next.js.</p>
       <a class="cta" href="#projects" data-go="2">View projects <svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
 
@@ -894,7 +909,7 @@ body[data-active="-1"] .index u.on::after {content:none}
       <h2 class="big" id="about" tabindex="-1">About me</h2>
       <p class="lede">I’m Yash, a BCA student in Hubballi. I study Computer Science and build web apps, from a campus event platform to a tool that helps developers find code reviewers.</p>
       <div class="meta">
-        <div>Class of<b>2028</b></div><div>Looking for<b>A software internship</b></div>
+        <div>Class of<b>2028</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch1" aria-labelledby="skills">
@@ -910,7 +925,7 @@ body[data-active="-1"] .index u.on::after {content:none}
       <h2 class="big" id="projects" tabindex="-1">Keystone</h2>
       <p class="lede">Keystone uses a FalkorDB graph of files, authors, reviews and co-changes to recommend pull-request reviewers. It explains each suggestion.</p>
       <div class="meta">
-        <div>Graph Hacks<b>Solo project</b></div><div>Technology<b>FalkorDB</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Graph Hacks<b>Solo project</b></div><div>Technology<b>FalkorDB</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch3" aria-labelledby="clubevents">
@@ -918,7 +933,7 @@ body[data-active="-1"] .index u.on::after {content:none}
       <h2 class="big" id="clubevents" tabindex="-1">ClubEvents</h2>
       <p class="lede">Students can browse campus events by category, check available seats and register. ClubEvents has separate admin and user panels.</p>
       <div class="meta">
-        <div>Built during<b>Full-stack training</b></div><div>Framework<b>Django</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Built during<b>Full-stack training</b></div><div>Framework<b>Django</b></div>
       </div>
     </section>
     <section class="chapter" id="ch4" aria-labelledby="hygenious">
@@ -926,7 +941,7 @@ body[data-active="-1"] .index u.on::after {content:none}
       <h2 class="big" id="hygenious" tabindex="-1">Hygenious</h2>
       <p class="lede">Our team started this experimental AI-assisted hygiene audit MVP at Hack Karnataka. It scores cleanliness from photos, rates issue severity and keeps an audit history. It does not replace official inspections.</p>
       <div class="meta">
-        <div>Technologies<b>Next.js, Node.js, MongoDB</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Technologies<b>Next.js, Node.js, MongoDB</b></div>
       </div>
     </section>
     <section class="chapter right" id="ch5" aria-labelledby="careerly">
@@ -934,7 +949,7 @@ body[data-active="-1"] .index u.on::after {content:none}
       <h2 class="big" id="careerly" tabindex="-1">Careerly</h2>
       <p class="lede">Careerly uses AI to score career paths for students. It identifies skill gaps, recommends projects and tracks internship applications.</p>
       <div class="meta">
-        <div>Technologies<b>Next.js, Supabase, Groq, Tailwind, Vercel</b></div><div>Project link<b class="pending">Pending</b></div>
+        <div>Technologies<b>Next.js, Supabase, Groq, Tailwind, Vercel</b></div>
       </div>
     </section>
     <section class="chapter" id="ch6" aria-labelledby="experience">
@@ -964,7 +979,7 @@ body[data-active="-1"] .index u.on::after {content:none}
         <div class="foot-intro">
           <div class="eyebrow"><s aria-hidden="true"></s>Contact</div>
           <h2 id="contact" tabindex="-1">Let’s connect.</h2>
-          <p class="say">I’m looking for a software internship. If you’re hiring or want to talk about a project, message me on LinkedIn.</p>
+          <p class="say">Want to talk about a project? Message me on LinkedIn.</p>
         </div>
         <div class="workshop-art" aria-hidden="true">
           <div class="signature">Yash <i>Divate</i><img src="/seal.svg" width="44" height="44" alt=""></div>
@@ -1382,6 +1397,31 @@ body[data-active="-1"] .index u.on::after {content:none}
 `;
 </script>
 <script type="module">
+function quadProgram(gl, fragment) {
+  const program = gl.createProgram()
+  function attach(type, source) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  attach(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')
+  attach(gl.FRAGMENT_SHADER, fragment)
+  gl.bindAttribLocation(program, 0, 'a')
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program)
+    return null
+  }
+  gl.useProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  return program
+}
+
 // Kibori's loader supplies the shared edge shader. Composite just its line
 // over the DOM, so the text and artwork stay sharp at any render resolution.
 export function createFire(canvas) {
@@ -1469,27 +1509,8 @@ export function createFire(canvas) {
     }`
 
   function compile() {
-    const program = gl.createProgram()
-    function attach(type, source) {
-      const shader = gl.createShader(type)
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-    }
-    attach(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')
-    attach(gl.FRAGMENT_SHADER, fragment)
-    gl.bindAttribLocation(program, 0, 'a')
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program)
-      return fallback
-    }
-    gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    const program = quadProgram(gl, fragment)
+    if (!program) return fallback
     const uniform = name => gl.getUniformLocation(program, name)
     const res = uniform('uRes'), aspect = uniform('uAspect'), scale = uniform('uPxS')
     const position = uniform('uFront'), dir = uniform('uDir'), time = uniform('uTime')
@@ -1575,6 +1596,130 @@ class Point {
   normalize() {
     return this.multiplyScalar(1 / (Math.sqrt(this.x * this.x + this.y * this.y) || 1))
   }
+}
+
+const RELIEF_GLSL = /* glsl */`
+  /* Seigaiha is cut into a continuous board. Every fan returns to the same
+     stock plane at its boundary: there is no raised tile or abrupt step
+     for the triangulation to turn into a sawtooth seam. */
+  float reliefH(vec2 p){
+    const float R=0.314;
+    const float pitch=R*2.0;
+    const float rowPitch=R*0.52;
+    float baseRow=floor(p.y/rowPitch);
+    float height=0.0;
+    /* Back-to-front fans. The lower staggered fan neatly covers the feet
+       of the one behind it, with a smooth, uncarved landing at every join. */
+    for(int k=0;k<4;k++){
+      float row=baseRow+1.0-float(k);
+      float offset=mod(row,2.0)*R;
+      float col=floor((p.x-offset+R)/pitch);
+      vec2 local=p-vec2(col*pitch+offset,row*rowPitch);
+      float d=length(local);
+      float support=(1.0-smoothstep(R-0.010,R+0.005,d))
+                   *smoothstep(-0.006,0.014,local.y);
+      /* Exact concentric arcs: the previous angle wobble visibly kinked
+         the smaller rings. The wood shader supplies hand-made texture;
+         the engraved Seigaiha geometry keeps a deliberate compass line. */
+      float flute=abs(fract((d-0.040)/0.041+0.5)-0.5)*0.041;
+      float groove=1.0-smoothstep(0.0018,0.0115,flute);
+      groove*=smoothstep(0.023,0.029,d)*(1.0-smoothstep(0.298,0.303,d));
+      float cut=-0.48*groove;
+      height=mix(height,cut,support);
+    }
+    return height;
+  }
+`;
+// Kibori 5c. The Seigaiha height field repeats after one fan and two
+// staggered rows. Shade that small patch once and keep a flat copy.
+const relief = document.querySelector("#relief");
+let waveTile;
+function carveWaves() {
+  const tile = document.createElement("canvas");
+  const patch = document.createElement("canvas");
+  patch.width = tile.width = 700;
+  patch.height = tile.height = 364;
+  const ctx = tile.getContext("2d");
+  const gl = patch.getContext("webgl", {
+    antialias:false, depth:false, stencil:false, powerPreference:"low-power",
+  });
+  const program = gl && quadProgram(gl,`
+    precision highp float;
+    ${RELIEF_GLSL}
+    void main(){
+      float px = 0.628/700.0;
+      vec2 p = gl_FragCoord.xy*px;
+      float h = reliefH(p);
+      vec2 slope = vec2(reliefH(p+vec2(px,0.0)),reliefH(p+vec2(0.0,px))) - h;
+      vec3 normal = normalize(vec3(-slope*0.038/px,1.0));
+      vec3 light = normalize(vec3(-0.6,0.95,0.56));
+      float lambert = max(0.0,dot(normal,light));
+      float reflection = pow(max(0.0,dot(normal,normalize(light+vec3(0,0,1)))),18.0);
+      vec3 cedar = vec3(0.89,0.49,0.22)*(0.15+lambert)*(1.0+0.96*h);
+      gl_FragColor = vec4(cedar+reflection*vec3(0.37,0.29,0.19),1.0);
+    }`);
+  if (program) {
+    gl.viewport(0,0,tile.width,tile.height);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    ctx.drawImage(patch,0,0);
+    gl.deleteProgram(program);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    relief.dataset.renderer = "webgl";
+  } else {
+    // Preserve the pitch, arc spacing and seven flutes on non-WebGL devices.
+    ctx.scale(tile.width/.628,tile.width/.628);
+    for (let row=-1;row<=4;row++) for (let column=-1;column<=1;column++) {
+      const x = (column*2 + Math.abs(row%2)) * .314, y = row*.314*.52;
+      ctx.fillStyle = "#89481f";
+      ctx.beginPath();
+      ctx.arc(x,y,.314,Math.PI,2*Math.PI);
+      ctx.fill();
+      for (let i=0;i<7;i++) {
+        for (const [dr,w,color] of [[.003,.019,"#dd8643"],[0,.015,"#371809"],[-.004,.006,"#58250c"]]) {
+          ctx.beginPath();
+          ctx.arc(x,y,.04+i*.041+dr,Math.PI,2*Math.PI);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w;
+          ctx.stroke();
+        }
+      }
+    }
+    relief.dataset.renderer = "canvas";
+  }
+  return tile;
+}
+function projectRelief() {
+  waveTile ??= carveWaves();
+  const size = Math.min(devicePixelRatio,2,Math.sqrt(2400000/(innerWidth*innerHeight)));
+  const w = relief.width = Math.round(innerWidth*size);
+  const h = relief.height = Math.round(innerHeight*size);
+  const ctx = relief.getContext("2d");
+  const mobile = innerWidth<=820 && innerHeight>540;
+  const pitch = (mobile ? w*.52 : Math.max(w*.29,h*.43))/waveTile.width;
+  ctx.save();
+  ctx.transform(pitch,-.078*pitch,.035*pitch,.95*pitch,.12*w,0);
+  ctx.fillStyle = ctx.createPattern(waveTile,"repeat");
+  ctx.fillRect(-w/pitch,-h/pitch,3*w/pitch,3*h/pitch);
+  ctx.restore();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = .79;
+  ctx.drawImage(woodGrain,0,0,w,h);
+  ctx.globalAlpha = 1;
+  const light = ctx.createRadialGradient(.26*w,.3*h,0,.3*w,.4*h,.67*w);
+  light.addColorStop(0,"#f8c280");
+  light.addColorStop(.45,"#bf8b60");
+  light.addColorStop(1,"#27130a");
+  ctx.fillStyle = light;
+  ctx.fillRect(0,0,w,h);
+}
+function revealRelief(tv, front, reduced) {
+  // The original flame sweeps in from the text side of the next chapter.
+  // On either pass, the carved panel stays on the right of the seam.
+  const left = reduced ? 1-tv.live%2 : (tv.i%2 ? clamp01(front) : 1-clamp01(front));
+  relief.hidden = left === 1;
+  if (relief.hidden) return;
+  if (!waveTile) projectRelief();
+  relief.style.clipPath = left ? "inset(0 0 0 "+(left*100).toFixed(2)+"%)" : "none";
 }
 
 function asanohaBars(w, h, s){
@@ -1795,6 +1940,361 @@ function projectLattice() {
     image.data[i] += grain; image.data[i+1] += grain; image.data[i+2] += grain;
   }
   ctx.putImageData(image,0,0);
+}
+
+// Anisotropic fibres, growth rings and pores in the plane of the cut.
+function timber() {
+  const tile = document.createElement("canvas");
+  const size = tile.width = tile.height = 896;
+  const ctx = tile.getContext("2d");
+  const pixels = ctx.createImageData(size,size);
+  let seed = 84;
+  const rand = () => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296 - .5;
+  };
+  const values = Float32Array.from({length:65536},rand);
+  function noise(x,y) {
+    const i = Math.floor(x), j = Math.floor(y), a = i + 256*j;
+    x -= i; y -= j;
+    x *= x*(3-2*x);
+    y *= y*(3-2*y);
+    return (1-y)*((1-x)*values[a&65535]+x*values[(a+1)&65535])
+      + y*((1-x)*values[(a+256)&65535]+x*values[(a+257)&65535]);
+  }
+  for (let j=0, k=0; j<size; j++) {
+    for (let i=0; i<size; i++) {
+      const v = j + 48*noise(i/460,j/225) + 8*noise(i/136,j/74) + 1.5*noise(i/38,j/12);
+      const u = Math.hypot((i-180)*.22, v-115);
+      const ring = u*.32 + 2.4*noise(i/330,u/38);
+      const line = .5 + .5*Math.cos(ring);
+      const pore = noise(i/14, v*.91);
+      const tone = 135 + 32*noise(i/590,u/92) + 34*noise(i/260,v/9) + 44*noise(i/94,v/2.3)
+        + 54*pore - 27*line**6 - (pore < -.36 ? 38 : 0) + 54*rand();
+      pixels.data[k++] = tone;
+      pixels.data[k++] = tone;
+      pixels.data[k++] = tone;
+      pixels.data[k++] = 255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return tile;
+}
+const woodGrain = timber();
+
+// An exploded key switch. The wooden pieces are projected once, then only
+// the spring and the distance between the two pieces change during a press.
+function createCodeSculpture(canvas) {
+  const width = 600, height = 700, pitch = .566, yaw = .55;
+  const c = Math.cos(yaw), s = Math.sin(yaw), pi = Math.PI;
+  const view = canvas.getContext("2d");
+  const layer = () => {
+    const sheet = document.createElement("canvas");
+    sheet.width = width * 2;
+    sheet.height = height * 2;
+    const ctx = sheet.getContext("2d");
+    ctx.scale(2,2);
+    ctx.translate(width / 2,0);
+    return ctx;
+  };
+  const cap = layer(), base = layer();
+
+  function gradient(ctx,x1,y1,x2,y2,stops) {
+    const fill = ctx.createLinearGradient(x1,y1,x2,y2);
+    for(const [at,color] of stops) fill.addColorStop(at,color);
+    return fill;
+  }
+  function brass(ctx,r) {
+    return gradient(ctx,-r,0,r,0,[
+      [0,"#4b210e"],[.035,"#bc7841"],[.09,"#ffdab0"],[.17,"#efa65b"],
+      [.27,"#864426"],[.43,"#52230e"],[.5,"#ac6534"],[.58,"#ffe9ae"],
+      [.62,"#fff7d7"],[.68,"#eaa254"],[.82,"#633515"],[.92,"#351407"],[1,"#d3833a"],
+    ]);
+  }
+  function surface(ctx,y,draw) {
+    ctx.save();
+    ctx.transform(c,s*pitch,-s,c*pitch,0,y);
+    draw();
+    ctx.restore();
+  }
+  function texture(ctx,x,y,w,h,alpha) {
+    ctx.save();
+    ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(woodGrain,x,y,w,h);
+    ctx.restore();
+  }
+  function plate(ctx,y,h,r,fill,wood=false) {
+    surface(ctx,y,()=>{
+      ctx.beginPath();
+      ctx.roundRect(-h,-h,h*2,h*2,r);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (wood) {
+        ctx.clip();
+        ctx.rotate(-.11);
+        texture(ctx,-235,-235,470,470,.96);
+      }
+    });
+  }
+
+  // Sweep the three visible corners between the two silhouette tangents.
+  // Each profile gives vertical position, half-width and corner radius.
+  function rim([y,h,r]) {
+    const points = [];
+    const corner = (x,z,a,b) => {
+      for(let i=0;i<=20;i++) {
+        const t = a + (b-a)*i/20;
+        points.push([c*x - s*z + r*Math.cos(t), y + pitch*(s*x + c*z + r*Math.sin(t))]);
+      }
+    };
+    const d = h-r;
+    corner(-d,d,pi,pi/2+yaw);
+    corner(d,d,pi/2+yaw,yaw);
+    corner(d,-d,yaw,0);
+    return points;
+  }
+  function band(ctx,top,bottom,paint,wood=false) {
+    const a = rim(top), b = rim(bottom);
+    const front = (bottom[1]-bottom[2])*(c-s);
+    const span = b[b.length-1][0];
+    ctx.save();
+    ctx.beginPath();
+    for(const [x,y] of [...a,...b.reverse()]) ctx.lineTo(x,y);
+    ctx.closePath();
+    if (Array.isArray(paint)) {
+      const edge = (front+span)/(2*span);
+      const d = bottom[2]/(span*2);
+      paint = gradient(ctx,-span,0,span,0,[
+        [0,paint[0]],[.024,paint[1]],[.22,paint[2]],[edge-.86*d,paint[3]],
+        [edge-.55*d,paint[4]],[edge,paint[5]],[edge+.88*d,paint[6]],
+        [.93,paint[7]],[1,paint[8]],
+      ]);
+    }
+    ctx.fillStyle = ctx.strokeStyle = paint;
+    ctx.lineWidth = 1.05;
+    ctx.stroke();
+    ctx.fill();
+    if (wood) {
+      ctx.clip();
+      for (const left of [true,false]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(front,0,left?-600:600,height);
+        ctx.clip();
+        ctx.translate(front,bottom[0]+bottom[1]*(c+s)*pitch);
+        ctx.transform(1,left?pitch*s/c:-pitch*c/s,0,1,0,0);
+        texture(ctx,left?-440:-20,-219,470,305,.86);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  const endGrain = ["#f8b778","#bc6b38","#9a4923","#56210e","#783615","#411808","#311107","#1a0b07","#9a431b"];
+  const bevel = ["#ffc579","#ffdc9c","#ffc086","#d47a3f","#ffbf73","#bc652f","#532207","#69321b","#f9a359"];
+  const trim = ["#6d290b","#ffba75","#ffebbf","#a04e21","#fed08b","#c08236","#68361b","#8c4315","#f6b862"];
+
+  function inlay() {
+    const mark = new Path2D("M-59 -55 L-112 0 L-59 55 M18 -88 L-18 88 M59 -55 L112 0 L59 55");
+    cap.lineJoin = "round";
+    const cut = (w,offset,color) => {
+      cap.save();
+      cap.translate(offset*s,offset*c);
+      cap.strokeStyle = color;
+      cap.lineWidth = w;
+      cap.stroke(mark);
+      cap.restore();
+    };
+    cut(32,2,"#ee9f52");
+    cut(31,0,"#361406");
+    cut(27,1,"#271106");
+    cut(24,3,gradient(cap,-135,-55,125,30,[
+      [0,"#c18541"],[.23,"#fff1c9"],[.42,"#e7ad62"],[.65,"#ffe8ab"],[1,"#bd7434"],
+    ]));
+    cut(21,2,gradient(cap,-88,-130,36,100,[
+      [0,"#fffae4"],[.29,"#ffeab9"],[.47,"#fff5d6"],[.8,"#ffdc93"],[1,"#d18f40"],
+    ]));
+  }
+  function keycap() {
+    const top = [159,157,29], crown = [169,169,33], lip = [251,198,23];
+    const foot = [265,198,23];
+    band(cap,foot,[274,189,19],"#160803");
+    band(cap,lip,foot,["#783514","#793916","#4c1d08","#301006","#4f2311","#200804","#180804","#100805","#642809"]);
+    band(cap,[255,198,23],[258,198,23],trim);
+    band(cap,crown,lip,endGrain,true);
+    band(cap,[249,197.5,23],lip,"#240d0688");
+    band(cap,[168,168,33],[172,170,33],"#ffae5c59");
+    plate(cap,...crown,gradient(cap,-220,120,150,314,[[0,"#f8af6c"],[.55,"#cc7639"],[1,"#643218"]]));
+    band(cap,top,crown,bevel);
+    plate(cap,...top,gradient(cap,-172,60,149,270,[
+      [0,"#ffda9d"],[.25,"#d0803d"],[.53,"#a65321"],[.86,"#733210"],[1,"#66270e"],
+    ]),true);
+    surface(cap,159,()=>{
+      cap.beginPath();
+      cap.roundRect(-157,-157,314,314,29);
+      cap.lineWidth = 1.7;
+      cap.strokeStyle = "#ffe2ab9e";
+      cap.stroke();
+      inlay();
+    });
+  }
+
+  function ring(ctx,y,r,fill) {
+    ctx.beginPath();
+    ctx.ellipse(0,y,r,r*pitch,0,0,pi*2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function socket() {
+    const top = [469,190,17], edge = [473,194,19], bottom = [520,194,19];
+    band(base,[525,180,15],[538,177,14],"#130906");
+    band(base,bottom,[529,187,16],"#281006");
+    band(base,edge,bottom,endGrain,true);
+    band(base,[508,194,19],[515,194,19],"#150803");
+    band(base,[508,194,19],[510,194,19],trim);
+    plate(base,...edge,"#ae5d2e");
+    band(base,top,edge,bevel);
+    plate(base,...top,gradient(base,-193,505,192,401,[
+      [0,"#f6ae61"],[.31,"#b75d25"],[.59,"#703113"],[1,"#381309"],
+    ]),true);
+    surface(base,469,()=>{
+      const shadow = base.createRadialGradient(27,-20,64,27,-20,235);
+      shadow.addColorStop(0,"#0e0300fa");
+      shadow.addColorStop(1,"#15050000");
+      base.fillStyle = shadow;
+      base.beginPath();
+      base.roundRect(-190,-190,380,380,17);
+      base.fill();
+      for(const x of [-154,154]) for(const z of [-154,154]) {
+        base.save();
+        base.translate(x,z);
+        for(const [r,fill] of [[14,"#ffad5d66"],[13,"#271008"],[10,brass(base,12)]]) {
+          base.beginPath();
+          base.arc(0,0,r,0,pi*2);
+          base.fillStyle = fill;
+          base.fill();
+        }
+        base.rotate((x+z)/88+.33);
+        base.fillStyle = "#331503";
+        base.fillRect(-9,-1.8,18,3.6);
+        base.restore();
+      }
+    });
+    ring(base,470,137,"#ffba6050");
+    ring(base,469,135,"#200b04");
+    ring(base,468,129,brass(base,133));
+    ring(base,466,121,"#0f0502");
+    ring(base,465,104,brass(base,105));
+    ring(base,453,104,"#a46130");
+    ring(base,451,102,"#f9bf76");
+    ring(base,450,100,gradient(base,-90,487,79,435,[[0,"#7f3b12"],[.4,"#361a0a"],[1,"#160905"]]));
+    ring(base,450,85,"#140704");
+    ring(base,450,81,"#542713");
+  }
+
+  // Lay the back turns behind the stem and the front turns across it.
+  function spring(ctx,from) {
+    const radius = 70, turns = 5, step = (455-from)/turns;
+    const gold = brass(ctx,radius);
+    const wire = (a,b,back) => {
+      const arc = new Path2D();
+      for (let i=0; i<=52; i++) {
+        const t = a+(b-a)*i/52;
+        arc.lineTo(radius*Math.cos(t),from+step*t/(pi*2)+radius*pitch*Math.sin(t));
+      }
+      const pass = (dy,size,color) => {
+        ctx.save();
+        ctx.translate(0,dy);
+        ctx.lineWidth = size;
+        ctx.strokeStyle = color;
+        ctx.stroke(arc);
+        ctx.restore();
+      };
+      pass(2,17,"#170802");
+      pass(0,16,gold);
+      pass(4,8,back?"#180800ce":"#46180099");
+      pass(-4,3,back?"#ffad7244":"#fff1b3b8");
+      if(back) pass(0,17,"#1706008f");
+    };
+    ctx.lineCap = "round";
+    for(let i=turns-1;i>=0;i--) wire((i*2+1)*pi,(i*2+2)*pi,true);
+    ctx.fillStyle = gradient(ctx,-43,0,43,0,[
+      [0,"#441007"],[.1,"#d56832"],[.22,"#a72e14"],[.54,"#6e1508"],[.62,"#d35322"],[.68,"#601705"],[1,"#240a04"],
+    ]);
+    ctx.fillRect(-43,from,86,455-from);
+    ring(ctx,455,43,ctx.fillStyle);
+    for(let i=turns-1;i>=0;i--) wire(i*2*pi,(i*2+1)*pi,false);
+    const shade = ctx.createLinearGradient(0,from+32,0,455);
+    shade.addColorStop(0,"#0e0301fa");
+    shade.addColorStop(.56,"#16070088");
+    shade.addColorStop(1,"#17070000");
+    ctx.fillStyle = shade;
+    ctx.fillRect(-80,from-8,160,463-from);
+  }
+  keycap();
+  socket();
+  const pose = {press:0, hover:0};
+  let fade = 0, still = false, over = false, lastOffset = -1;
+  function draw() {
+    if (fade >= 1 || document.hidden) return;
+    const offset = still ? 0 : Math.round(Math.min(1,pose.press + pose.hover + fade*1.45) * 96);
+    if (offset === lastOffset) return;
+    lastOffset = offset;
+    view.save();
+    view.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+    view.clearRect(0,0,width,height);
+    view.translate(width/2,height/2);
+    view.rotate(-.087);
+    view.translate(0,-height/2);
+    view.drawImage(base.canvas,0,600,width*2,800,-width/2,300,width,400);
+    spring(view,259+offset);
+    view.drawImage(cap.canvas,0,0,width*2,870,-width/2,offset,width,435);
+    view.restore();
+    canvas.dataset.rendered = "true";
+  }
+  function resize() {
+    const stacked = innerWidth <= 820 && (innerHeight > 540 || innerWidth < 530);
+    const header = document.querySelector("#bar").offsetHeight;
+    const room = document.querySelector("#lockup").offsetTop - header;
+    const h = stacked ? Math.max(1,Math.min(innerWidth*1.03,room*.98)) :
+      Math.min(innerWidth*.438, innerHeight*(innerHeight<=540 ? .69 : .72));
+    const w = h*width/height;
+    const top = stacked ? header + room/2 : innerHeight*(innerHeight<=540 ? .5 : .455);
+    const left = innerWidth * (stacked ? .5 : .776);
+    Object.assign(canvas.style, {
+      left:(left-w/2)+"px", top:(top-h/2)+"px", width:w+"px", height:h+"px",
+    });
+    canvas.width = Math.round(Math.min(width*2, Math.max(w*devicePixelRatio,w*1.5)));
+    canvas.height = Math.round(canvas.width*height/width);
+    lastOffset = -1;
+    draw();
+  }
+  function update(value,reduced) {
+    if (still !== reduced || value===1 && fade!==1) {
+      gsap.killTweensOf(pose,"hover");
+      over = false;
+      pose.hover = 0;
+    }
+    still = reduced;
+    fade = value;
+    canvas.dataset.motion = still ? "still" : "active";
+    canvas.style.opacity = 1-fade;
+    draw();
+  }
+  // The cap gives a little under the pointer. There is no idle animation.
+  function hover(inside) {
+    if (inside === over) return;
+    over = inside;
+    gsap.to(pose,{hover:inside ? .32 : 0, duration:inside ? .35 : .62, ease:"power3.out", overwrite:"auto", onUpdate:draw});
+  }
+  document.addEventListener("pointermove",e=>{
+    if (still || fade || e.pointerType !== "mouse") return;
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX-r.left)/r.width - .48, y = (e.clientY-r.top)/r.height - .31;
+    hover(Math.abs(x)*1.6 + Math.abs(y)*2.65 < .72);
+  },{passive:true});
+  document.documentElement.addEventListener("pointerleave",()=>hover(false));
+  return {pose,update,resize,draw};
 }
 
 const INDEX = ["About", "Skills", "Keystone", "ClubEvents", "Hygenious", "Careerly", "Experience", "Education"];
@@ -3165,6 +3665,7 @@ let settleTimer, lastStop = 0, touched = false;
 
 function go(chapter, focus = true) {
   clearTimeout(settleTimer);
+  settleTimer = 0;
   stopGlide();
   closeMenu();
   const target = Math.max(0, Math.min(9, chapter + 1));
@@ -3184,7 +3685,7 @@ function go(chapter, focus = true) {
       heading.focus({ preventScroll: true });
     }
   };
-  if (target === 9) sheet.scrollTop = 0;
+  if (target === 9 && lastStop !== 9) sheet.scrollTop = 0;
   if (S.reduced || distance < 0.003) return finish();
 
   glide = gsap.timeline({
@@ -3209,13 +3710,14 @@ function go(chapter, focus = true) {
 }
 
 function restore() {
-  if (touched) return;
-  clearTimeout(settleTimer);
-  stopGlide();
+  // A glide already projects its destination against the live viewport.
+  // Mobile browser bars also resize while a swipe is still settling.
+  if (glide || touched || settleTimer) return;
   scrollTo(0, yFor(stops[lastStop]));
   wake();
 }
 function settle() {
+  settleTimer = 0;
   if (glide || touched || document.hidden) return;
   const u = scrollProgress() * SPAN;
   let closest = 0;
@@ -3254,6 +3756,7 @@ const navigation = createNavigation();
 let active = -2, previousFrame = 0, pendingFrame = 0, renderFire;
 let resizeTimer, intro;
 S.chromeK = S.reveal = 1;
+const sculpture = createCodeSculpture(select("#code-sculpture"));
 
 function showChapter(i) {
   active = i;
@@ -3291,9 +3794,11 @@ function paint(now = performance.now()) {
   // Let the sweep carry the backlight over to the next reading side.
   const right = TV.i % 2 ? TV.fe : 1 - TV.fe;
   const intensity = S.reduced ? Number(current !== -1) : sstep(.04,.41,TV.u);
+  sculpture.update(intensity, S.reduced);
   stage.style.setProperty("--chapter", intensity.toFixed(3));
   stage.style.setProperty("--lit-side", (20 + 60 * (S.reduced ? Number(current % 2 === 0) : right)).toFixed(2) + "%");
   const edge = renderChrome(TV, sp, now / 1000, dt);
+  revealRelief(TV, TV.f ? edge.front : 0, S.reduced);
   flame.hidden = !edge.fire || S.reduced;
   if (!flame.hidden) {
     renderFire ??= createFire(flame);
@@ -3332,8 +3837,16 @@ document.addEventListener("keydown", event => {
     if (key === "Escape") { closeMenu(); menu.focus(); }
     return;
   }
-  if (active === 8 && (key === "ArrowDown" || key === "PageDown" ||
-    (sheet.scrollTop > 0 && (key === "ArrowUp" || key === "PageUp")))) return;
+  if (active === 8) {
+    // Keep the sheet's own scrolling available on short screens.
+    if (key === "End" || key === "ArrowRight") {
+      event.preventDefault();
+      if (key === "End") sheet.scrollTop = sheet.scrollHeight;
+      return;
+    }
+    if (key === "ArrowDown" || key === "PageDown" ||
+       (sheet.scrollTop > 0 && (key === "ArrowUp" || key === "PageUp"))) return;
+  }
   const targets = {Home:-1, End:8, PageDown:active+1, PageUp:active-1,
     ArrowDown:active+1, ArrowUp:active-1, ArrowRight:active+1, ArrowLeft:active-1};
   if (Object.hasOwn(targets, key)) {
@@ -3346,12 +3859,13 @@ function remeasure() {
   lockupEl._w0 = -1;
   chapUI.forEach(ui => { ui._gk = null; });
   buildCopy();
+  sculpture.resize();
   wake();
 }
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   navigation.restore();
-  resizeTimer = setTimeout(() => { projectLattice(); remeasure(); }, 140);
+  resizeTimer = setTimeout(() => { projectLattice(); if (waveTile) projectRelief(); remeasure(); }, 140);
 });
 document.addEventListener("visibilitychange", wake);
 sheet.addEventListener("scroll", wake, {passive:true});
@@ -3363,19 +3877,24 @@ reduced.addEventListener("change", () => {
   wake();
 });
 
+sculpture.resize();
 paint();
 projectLattice();
-if (!S.reduced && "requestIdleCallback" in window) {
+function prepareChapters() {
+  if (!("requestIdleCallback" in window)) return;
   requestIdleCallback(() => {
-    if (!S.reduced && !document.hidden) renderFire ??= createFire(flame);
+    if (document.hidden) return;
+    if (!waveTile) projectRelief();
+    if (!S.reduced) renderFire ??= createFire(flame);
   });
 }
 if (!S.reduced && active === -1) {
-  intro = gsap.timeline({defaults:{ease:"power3.out"}});
+  intro = gsap.timeline({defaults:{ease:"power3.out"}, onComplete:prepareChapters});
   intro.from(".lk-mark", {clipPath:"inset(0 100% 0 0)", duration:.76, clearProps:"clipPath"})
     .from(".byline, .lk-line, .intro, .cta", {y:9, opacity:0, stagger:.06, duration:.52, clearProps:"transform,opacity"}, .09)
-    .from("#lattice", {opacity:.15, duration:1.05, clearProps:"opacity"},0);
-}
+    .from(sculpture.pose, {press:1, duration:1, ease:"power2.inOut", onUpdate:sculpture.draw}, 0)
+    .from("#code-sculpture", {y:16, duration:1.1, clearProps:"transform"},0);
+} else prepareChapters();
 document.body.dataset.ready = "true";
 
 </script>

@@ -54,6 +54,17 @@ function scene() {
   ].join("\n");
 }
 
+// Keep the full reading order and profile links when scripting is disabled.
+// Reuse the same HTML as the interactive chapters to prevent copy drift.
+export function readingVersion() {
+  const content = local("content.html");
+  const main = content.match(/<main>[\s\S]*?<\/main>/)?.[0];
+  const footer = content.match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+  if (!main || !footer) throw Error("Portfolio content is incomplete");
+  return (main + footer).replace(/<svg\b[\s\S]*?<\/svg>/g, "")
+    .replace(/<canvas\b[^>]*><\/canvas>/g, "").replace('class="paper-scroll" tabindex="0"', 'class="paper-scroll"');
+}
+
 export function assemble() {
   verifySource();
   const html = [
@@ -68,9 +79,10 @@ export function assemble() {
     "<script>", lines(773, 1136), "</script>",
     '<script type="module">',
     local("fire.js"), local("point.js"),
+    lines(18324,18354) + "\n`;", local("relief.js"),
     lines(17948,17979).replaceAll("THREE.Vector2", "Point"),
     lines(17993,18090).replaceAll("THREE.Vector2", "Point"),
-    "return bars; }", local("lattice.js"), scene(),
+    "return bars; }", local("lattice.js"), local("sculpture.js"), scene(),
     "</script>", "</body>", "</html>", "",
   ].join("\n");
   if (/unpkg\.com|from ['"]three['"]|THREE\.|study\.jpg|@designcodeio/.test(html)) {

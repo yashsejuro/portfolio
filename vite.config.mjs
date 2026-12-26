@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { assemble } from "./scripts/assemble.mjs";
+import { assemble, readingVersion } from "./scripts/assemble.mjs";
 
 export default defineConfig({
   plugins: [
@@ -9,6 +9,9 @@ export default defineConfig({
       name: "kibori-portfolio",
       configResolved() {
         assemble();
+      },
+      transformIndexHtml(html) {
+        return html.replace("<!--reading-version-->", () => readingVersion());
       },
       configureServer(server) {
         server.watcher.on("change", (path) => {

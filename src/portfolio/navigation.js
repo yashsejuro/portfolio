@@ -4,6 +4,7 @@ let settleTimer, lastStop = 0, touched = false;
 
 function go(chapter, focus = true) {
   clearTimeout(settleTimer);
+  settleTimer = 0;
   stopGlide();
   closeMenu();
   const target = Math.max(0, Math.min(9, chapter + 1));
@@ -23,7 +24,7 @@ function go(chapter, focus = true) {
       heading.focus({ preventScroll: true });
     }
   };
-  if (target === 9) sheet.scrollTop = 0;
+  if (target === 9 && lastStop !== 9) sheet.scrollTop = 0;
   if (S.reduced || distance < 0.003) return finish();
 
   glide = gsap.timeline({
@@ -48,13 +49,14 @@ function go(chapter, focus = true) {
 }
 
 function restore() {
-  if (touched) return;
-  clearTimeout(settleTimer);
-  stopGlide();
+  // A glide already projects its destination against the live viewport.
+  // Mobile browser bars also resize while a swipe is still settling.
+  if (glide || touched || settleTimer) return;
   scrollTo(0, yFor(stops[lastStop]));
   wake();
 }
 function settle() {
+  settleTimer = 0;
   if (glide || touched || document.hidden) return;
   const u = scrollProgress() * SPAN;
   let closest = 0;

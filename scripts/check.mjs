@@ -17,14 +17,17 @@ const origin = server.resolvedUrls.local[0];
 let b;
 try {
   b = await launch();
-  const {on,send} = b;
+  let {on,send} = b;
   let frame;
   const errors = [], issues = [];
-  on("Runtime.exceptionThrown",({exceptionDetails:d})=>errors.push(d.exception?.description || d.text));
-  on("Log.entryAdded",({entry:e})=>{ if (e.level === "error") errors.push(e.text.slice(0,300)); });
-  on("Network.requestWillBeSent",({request:{url}})=>{
-    if (url.startsWith("http") && !url.startsWith(origin)) errors.push("Unexpected network request " + url);
-  });
+  const watchBrowser = () => {
+    on("Runtime.exceptionThrown",({exceptionDetails:d})=>errors.push(d.exception?.description || d.text));
+    on("Log.entryAdded",({entry:e})=>{ if (e.level === "error") errors.push(e.text.slice(0,300)); });
+    on("Network.requestWillBeSent",({request:{url}})=>{
+      if (url.startsWith("http") && !url.startsWith(origin)) errors.push("Unexpected network request " + url);
+    });
+  };
+  watchBrowser();
   const evaluate = async (expression) => {
     const r = await send("Runtime.evaluate", {expression, returnByValue:true, awaitPromise:true}, frame);
     if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
@@ -88,11 +91,22 @@ try {
         problems.push('sculpture too small');
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
         problems.push('sculpture outside viewport');
-      for (const selector of ['.lk-word', '.byline']) {
+      for (const selector of ['.lk-word', '.lk-seal', '.byline', '.lk-line', '.cta']) {
         const t = document.querySelector(selector).getBoundingClientRect();
         const dx = Math.min(r.right, t.right) - Math.max(r.left, t.left);
         const dy = Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top);
         if (dx > 5 && dy > 5) problems.push(selector + ' overlap ' + [dx, dy].map(Math.round));
+      }
+      // The projected key has transparent corners. Only the painted pixels
+      // need clearance from the index, including the chapter numbers.
+      const index = document.querySelector('#index').getBoundingClientRect();
+      if (index.width && index.left < r.right && index.top < r.bottom) {
+        const x = Math.max(0, Math.floor((index.left-r.left)*art.width/r.width));
+        const y = Math.max(0, Math.floor((index.top-r.top)*art.height/r.height));
+        const data = art.getContext('2d').getImageData(x,y,art.width-x,art.height-y).data;
+        for (let i=3; i<data.length; i+=4) {
+          if (data[i]>128) { problems.push('sculpture overlaps chapter index'); break; }
+        }
       }
       return { viewport: [innerWidth, innerHeight], bounds: [r.x,r.y,r.width,r.height], problems };
     })()`);
@@ -113,20 +127,64 @@ try {
     await send("Page.navigate",{url:origin+"landing-pages/kibori.html"});
   }
   await waitFor("document.body?.dataset.ready === 'true'");
-  await delay(1300);
+  await waitFor("document.fonts.status === 'loaded' && !gsap.isTweening('.lk-mark, .cta, #code-sculpture') && !document.querySelector('.lk-mark').style.clipPath");
+  await delay(150);
   assert.equal(await evaluate("typeof window.gsap?.timeline"), "function");
   await checkHero("active");
   assert.equal(await evaluate("document.querySelector('h1').textContent"), "Yash Divate");
-  assert.equal(await evaluate("document.querySelectorAll('.pending').length"),4);
+  const copy = await evaluate("document.querySelector('.chrome').textContent");
+  assert.doesNotMatch(copy + readFileSync("dist/index.html","utf8"), /seeking|looking for|software internship|project link|pending/i);
+  assert.equal(await evaluate("document.querySelector('.intro').textContent"), "I build with Python, Django and Next.js.");
+  const meta = await evaluate(`Array.from(document.querySelectorAll('.chapter .meta'),
+    row=>Array.from(row.children,el=>[el.firstChild.textContent,el.querySelector('b').textContent]))`);
+  assert.deepEqual([meta[0],...meta.slice(2,6)], [
+    [["Class of", "2028"]],
+    [["Graph Hacks", "Solo project"], ["Technology", "FalkorDB"]],
+    [["Built during", "Full-stack training"], ["Framework", "Django"]],
+    [["Technologies", "Next.js, Node.js, MongoDB"]],
+    [["Technologies", "Next.js, Supabase, Groq, Tailwind, Vercel"]],
+  ]);
+  console.log("Verified the hero, About, Contact, metadata and all four project chapters.");
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.networks a'),a=>a.href)"),
     ["https://linkedin.com/in/yash-divate","https://github.com/yashsejuro"]);
   await shot("desktop");
+  // Sample the cap near the very top, where depressing the key exposes
+  // transparent pixels. This verifies actual movement on the canvas.
+  const keyCoverage = `(() => {
+    const art = ${sculpture};
+    const data = art.getContext("2d").getImageData(0,0,art.width,Math.round(art.height*.15)).data;
+    let count = 0;
+    for (let i=3; i<data.length; i+=4) if(data[i]) count++;
+    return count;
+  })()`;
+  const hoverKey = async () => {
+    const pos = await evaluate(`(()=>{const r=${sculpture}.getBoundingClientRect();
+      return {x:r.left+.48*r.width,y:r.top+.3*r.height}})()`);
+    await send("Input.dispatchMouseEvent",{type:"mouseMoved",...pos});
+  };
+  const rest = await evaluate(keyCoverage);
+  assert.ok(rest > 0, "Expected keycap to be painted");
+  await hoverKey();
+  await waitFor(keyCoverage+" < "+rest*.8);
+  await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:10,y:10});
+  await waitFor(keyCoverage+" === "+rest);
   await click(".cta");
+  // Opening or closing mobile browser bars also resizes during a glide.
+  await size(1440,825);
   await at(2,"projects");
+  await size(1440,900);
+  await delay(400);
   await checkHidden();
+  assert.equal(await evaluate("document.body.dataset.active"),"2");
   await shot("project");
   await press("ArrowRight");
   await at(3,"clubevents");
+  await shot("clubevents");
+  const relief = "document.querySelector('#relief')";
+  const renderer = await evaluate(relief+".dataset.renderer");
+  assert.ok(["webgl","canvas"].includes(renderer));
+  assert.ok(await evaluate("!" + relief + ".hidden && " + relief + ".style.clipPath==='none'"));
+  console.log("Carved relief rendered with "+renderer);
   await click(".pill");
   await at(8,"contact");
   await delay(900);
@@ -177,6 +235,10 @@ try {
   await motion("reduce");
   assert.ok(await evaluate("matchMedia('(prefers-reduced-motion:reduce)').matches"));
   await checkHero("still");
+  const reducedRest = await evaluate(keyCoverage);
+  await hoverKey();
+  await delay(440);
+  assert.equal(await evaluate(keyCoverage),reducedRest,"Reduced motion leaves the key at rest");
   await motion("no-preference");
   await checkHero("active");
   await motion("reduce");
@@ -187,9 +249,21 @@ try {
   await press("End");
   await at(8,"contact");
   await shot("phone-contact");
+  await size(375,568);
+  await delay(400);
+  const sheet = "document.querySelector('.paper-scroll')";
+  assert.ok(await evaluate(sheet+".scrollHeight > "+sheet+".clientHeight"),"Expected a scrollable Contact sheet");
+  await press("End");
+  await press("ArrowRight");
+  await delay(120);
+  assert.ok(await evaluate(sheet+".scrollTop + "+sheet+".clientHeight >= "+sheet+".scrollHeight - 1"), "End reaches the last contact row");
+  await press("Tab");
+  await waitFor("document.activeElement === document.querySelector('.networks a')");
+  assert.equal(await evaluate("getComputedStyle(document.activeElement).outlineColor"), "rgb(112, 41, 30)");
+  console.log("Passed mid-transition resize, nested Contact navigation and visible keyboard focus.");
   await press("Home");
   await at(-1,"name");
-  const sizes = [[320,568],[375,667],[390,844],[768,1024],[844,390],[1024,768],[1366,768],[1920,1080]];
+  const sizes = [[320,568],[360,640],[375,667],[390,844],[430,932],[667,375],[768,1024],[821,560],[844,390],[1024,768],[1152,721],[1280,720],[1366,768],[1920,1080]];
   for (const [width,height] of sizes) {
     await size(width,height);
     await delay(320);
@@ -209,18 +283,21 @@ try {
         if(num.top<rect('#bar').bottom-2)problems.push('header overlap '+i+' '+Math.round(num.top));
         if(meta.bottom>rect('.steps').top+2)problems.push('controls overlap '+i);
         if(!document.querySelector('#gl').hidden)problems.push('reduced motion fire visible');
+        if(document.querySelector('#relief').hidden !== (i%2===0))problems.push('incorrect background '+i);
       });
       document.querySelector('.brand').click();
       return problems;
     })()`);
     if(report.length) issues.push([width,height,report]);
-    if(width===320||width===844||width===1024)await shot("home-"+width);
+    if([320,667,768,821,844,1024,1152,1280,1366].includes(width))await shot("home-"+width);
     if(width===320 || width===1366) {
-      await evaluate("document.querySelectorAll('#index a')[4].click()");
-      await shot("hygenious-"+width);
+      for (const [index, name] of ["about", "skills", "keystone", "clubevents", "hygenious", "careerly"].entries()) {
+        await evaluate("document.querySelectorAll('#index a')["+index+"].click()");
+        await shot(name+"-"+width);
+      }
       await evaluate("document.querySelector('.brand').click()");
     }
-    console.log(width+"×"+height+" checked all eight chapters",report);
+    console.log(width+"x"+height+" checked all eight chapters",report);
   }
   await send("Input.dispatchMouseEvent",{type:"mouseWheel",x:300,y:300,deltaY:170,deltaX:0});
   await delay(680);
@@ -228,6 +305,29 @@ try {
   assert.deepEqual(errors,[]);
   assert.deepEqual(issues,[]);
   console.log("Passed hero sculpture, reduced motion, layout bounds, scrolling and runtime checks. No external software requests.");
+  await b.close();
+  b = await launch({disableWebGL:true});
+  ({on,send} = b);
+  frame = undefined;
+  watchBrowser();
+  for (const api of ["Page","Runtime","Log","Network"]) await send(api+".enable");
+  await size(390,844);
+  await motion("reduce");
+  await send("Page.navigate",{url:origin+"landing-pages/kibori.html"});
+  await waitFor("document.body?.dataset.ready === 'true' && document.fonts.status === 'loaded'");
+  await evaluate("document.querySelectorAll('#index a')[3].click()");
+  assert.equal(await evaluate("document.querySelector('#relief').dataset.renderer"),"canvas");
+  assert.equal(await evaluate("document.body.dataset.active"),"3");
+  await shot("without-webgl");
+  await send("Emulation.setScriptExecutionDisabled",{value:true});
+  await send("Page.navigate",{url:origin});
+  await waitFor("document.querySelectorAll('.reading .chapter').length===8");
+  assert.equal(await evaluate("document.querySelectorAll('.reading .networks a').length"),2);
+  assert.ok(await evaluate("document.querySelector('.reading h1').getBoundingClientRect().top < innerHeight/2"));
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await shot("without-js");
+  assert.deepEqual(errors,[]);
+  console.log("Passed WebGL-disabled rendering and complete JavaScript-disabled reading view.");
 } finally {
   await b?.close();
   await server.close();

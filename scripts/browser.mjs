@@ -31,7 +31,7 @@ function browserPath() {
  *   await browser.send('Page.navigate', { url: 'http://localhost:5173/' })
  * } finally { await browser.close() }
  */
-export async function launch() {
+export async function launch({ disableWebGL = false } = {}) {
   const executable = browserPath()
   const temp = resolve(tmpdir())
   const prefix = 'portfolio-browser-'
@@ -100,6 +100,7 @@ export async function launch() {
 
   try {
     child = spawn(executable, [
+      ...(disableWebGL ? ['--disable-webgl'] : []),
       '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
       '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
       '--disable-component-update', '--disable-extensions', '--disable-sync', 'about:blank',

@@ -1,3 +1,28 @@
+function quadProgram(gl, fragment) {
+  const program = gl.createProgram()
+  function attach(type, source) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  attach(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')
+  attach(gl.FRAGMENT_SHADER, fragment)
+  gl.bindAttribLocation(program, 0, 'a')
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program)
+    return null
+  }
+  gl.useProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  return program
+}
+
 // Kibori's loader supplies the shared edge shader. Composite just its line
 // over the DOM, so the text and artwork stay sharp at any render resolution.
 export function createFire(canvas) {
@@ -85,27 +110,8 @@ export function createFire(canvas) {
     }`
 
   function compile() {
-    const program = gl.createProgram()
-    function attach(type, source) {
-      const shader = gl.createShader(type)
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-    }
-    attach(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')
-    attach(gl.FRAGMENT_SHADER, fragment)
-    gl.bindAttribLocation(program, 0, 'a')
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program)
-      return fallback
-    }
-    gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    const program = quadProgram(gl, fragment)
+    if (!program) return fallback
     const uniform = name => gl.getUniformLocation(program, name)
     const res = uniform('uRes'), aspect = uniform('uAspect'), scale = uniform('uPxS')
     const position = uniform('uFront'), dir = uniform('uDir'), time = uniform('uTime')
