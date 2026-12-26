@@ -1,0 +1,4 @@
+vendor/kibori/* -text
+src/shaders/threeui.css text eol=lf
+public/landing-pages/kibori-assets/** -text
+public/landing-pages/kibori.html text eol=lf
