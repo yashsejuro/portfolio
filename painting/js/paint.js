@@ -330,20 +330,21 @@ function curve(p) {
 
 function resize() {
   viewW = document.documentElement.clientWidth; pad = Math.round(innerHeight * .16); viewH = innerHeight + pad * 2;
-  ratio = Math.min(devicePixelRatio || 1, viewW < 700 ? 1.75 : 2);
+  ratio = SITE.pixelRatio;
   canvas.width = Math.round(viewW * ratio); canvas.height = Math.round(viewH * ratio);
   canvas.style.width = viewW + 'px'; canvas.style.height = viewH + 'px'; dirty = true;
 }
 
 /* The canvas is moved with the page, not fixed to the screen. That way the paint can
    never slip against the text, however fast somebody scrolls. */
-let seenY = -1;
+let seenY = -1, lastRender = -1;
 function render(force) {
   const t = now(), y = scrollY;
   lamp.x += (lamp.tx - lamp.x) * .06; lamp.y += (lamp.ty - lamp.y) * .06;
   const moving = Math.abs(lamp.tx - lamp.x) + Math.abs(lamp.ty - lamp.y) > .002;
-  if (!force && !dirty && !moving && y === seenY && t - lastWet > 9) return;
-  dirty = false; seenY = y;
+  // When only the wet sheen is fading, it changes slowly over several seconds.
+  if (!force && !dirty && !moving && y === seenY && (t - lastWet > 9 || t - lastRender < .1)) return;
+  dirty = false; seenY = y; lastRender = t;
   const top = Math.max(0, Math.min(y - pad, document.documentElement.scrollHeight - viewH));
   canvas.style.transform = `translate3d(0,${top}px,0)`;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);

@@ -166,7 +166,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .bar:focus-within { transform: none; }
 .wash:focus-within { mask: none; -webkit-mask: none; }
 .loading .tray, .still .tray { display: none; }
-.loading .tubes, .loading .play-acts { visibility: hidden; }
+.loading .surface, .loading #brushes, .loading .tubes, .loading .play-acts { visibility: hidden; }
 
 /* The non-WebGL layout also serves as the HTML-only reading version. */
 .flat .surface, .flat #brushes, .flat .tray { display: none; }

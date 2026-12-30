@@ -1,5 +1,9 @@
 // Brush counts, paint colours and local WebGL textures. Text and links live in index.html.
-window.SITE = { brushes: 12, swarm: 42 };
+window.SITE = {
+  brushes: 12, swarm: 42,
+  mobile: matchMedia('(max-width: 820px), (pointer: coarse)'),
+  get pixelRatio() { return Math.min(devicePixelRatio || 1, this.mobile.matches ? 1.5 : 2); },
+};
 
 /* Tubes of paint. Each letter or stroke is loaded with three of these. */
 window.PAINT = {

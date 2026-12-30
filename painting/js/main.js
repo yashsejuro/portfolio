@@ -39,6 +39,7 @@ function flat() {
   }
   image.onload = reset;
   image.src = PICTURES.front.pencil;
+  $('#save').disabled = $('#wipe').disabled = false;
   $('#wipe').onclick = reset;
   $('#save').onclick = () => download(canvas);
   const point = e => {
@@ -68,9 +69,27 @@ Crew.state.still = motion.matches && !qs.has('motion');
 root.classList.toggle('still', Crew.state.still);
 if (qs.has('clean')) document.body.classList.add('clean');
 if (qs.has('speed')) Crew.state.speed = Math.max(.25, Math.min(6, +qs.get('speed') || 1));
-await Promise.all([document.fonts.load('80px "Dela Gothic One"', 'YASH DIVATE'), document.fonts.load('18px "Instrument Sans"'), Paint.decode('yash', 'paint'), Paint.decode('yash', 'pencil'), Paint.decode('front', 'pencil'), ...WORK.flatMap(w => [Paint.decode(w.id, 'paint'), Paint.decode(w.id, 'pencil')])]);
+await Promise.all([
+  document.fonts.load('80px "Dela Gothic One"', 'YASH DIVATE'),
+  document.fonts.load('18px "Instrument Sans"'),
+  Paint.decode('yash', 'paint'), Paint.decode('yash', 'pencil'),
+]);
 
-root.classList.replace('loading', 'painting');
+// Share in-flight and completed loads across resizes and restarts.
+const picturesReady = new Map();
+function preparePicture(id) {
+  if (!picturesReady.has(id)) {
+    picturesReady.set(id, false);
+    const layers = [Paint.decode(id, 'pencil')];
+    if (id !== 'front') layers.push(Paint.decode(id, 'paint'));
+    Promise.all(layers).then(() => picturesReady.set(id, true)).catch(error => {
+      console.warn('Could not load painting', id, error);
+      if (!root.classList.contains('flat')) flat();
+    });
+  }
+  return picturesReady.get(id);
+}
+
 /* ---- helpers for writing jobs --------------------------------------- */
 const finished = new Set(); let pages = {};
 const at = (pg, el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX - pg.x, y: r.top + scrollY - pg.y, w: r.width, h: r.height }; };
@@ -119,6 +138,7 @@ const washes = (pg, els, color, o = {}) => els.map((el, i) => { if (el.classList
 function framed(pg, id, el, frame, needs, tag) {
   const f = at(pg, frame), b = at(pg, el), rect = [b.x, b.y, b.w, b.h], y0 = f.y, y1 = f.y + f.h, o = { x: pg.x + f.x, order: 2 };
   const shade = job(pg, tag + '-shadow', y0, y1, { needs, time: .5, run: (n, d) => { if (d > 0) Paint.shadow(pg, f.x + 4, f.y + 14, f.w, f.h, 30, 1 - Math.pow(1 - .5, d)); } });
+  shade.prepare = () => preparePicture(id);
   const prime = split(scrub(f, 0, Math.min(120, f.h / 4), .62, 0, .2), 2).map((p, i) => job(pg, `${tag}-prime${i}`, y0, y1, { ...o, order: 1, needs: [shade], steps: p.map(q => S.stroke(pg, q, { width: Math.min(120, f.h / 4), c: [C.white, '#FFFFFF', '#EEF0F6'], clip: [f.x, f.y, f.w, f.h], body: .2, dry: 0, rag: .1 }, 3600)) }));
   const sketch = split(scrub(b, .5, 90, .62), 2).map((p, i) => job(pg, `${tag}-pencil${i}`, y0, y1, { ...o, kind: 'pencil', needs: prime, steps: p.map(q => S.stroke(pg, q, { mode: 2, src: [id, 'pencil'], rect, width: 110, c: [C.graphite], alpha: .85, clip: rect }, 3400)) }));
   return { f, b, rect, sketch, prime, o, y0, y1 };
@@ -206,6 +226,9 @@ function build() {
   hero(); work(); story(); play(); hello();
   Crew.hire('wide', 1); Crew.hire('pencil', 3); Crew.hire('brush', SITE.brushes - 1); swarmed = false;
   Crew.tasks.filter(t => t.redo).forEach(t => Crew.instant(t)); count();
+  // Resizing resets the opaque WebGL buffer to black. Paint it before showing it.
+  Paint.render();
+  header();
 }
 let swarmed = false;
 function count() { const [a, b] = Crew.progress(); $('#done').textContent = a; $('#total').textContent = b; }
@@ -295,16 +318,18 @@ function header() {
 }
 
 build();
+root.classList.replace('loading', 'painting');
+addEventListener('scroll', header, { passive: true });
 let last = performance.now();
 function frame(t) {
   if (root.classList.contains('flat')) return;
   const dt = Math.min(.05, Math.max(.001, (t - last) / 1000)); last = t;
   drive(dt); Crew.update(dt); minePaint(dt);
-  const ready = easel.sketch.every(task => task.done);
-  $('#save').disabled = $('#wipe').disabled = !ready;
-  if (!swarmed && !Crew.state.still && Crew.tasks.some(j => j.swarm && !j.done && j.top < scrollY + innerHeight * .9)) { swarmed = true; Crew.hire('brush', innerWidth < 760 ? 12 : SITE.swarm, { temp: true }); }
+  const disabled = easel.sketch.some(task => !task.done);
+  if ($('#save').disabled !== disabled) $('#save').disabled = $('#wipe').disabled = disabled;
+  if (!swarmed && !Crew.state.still && Crew.tasks.some(j => j.swarm && !j.done && j.top < scrollY + innerHeight * .9)) { swarmed = true; Crew.hire('brush', SITE.mobile.matches ? 12 : SITE.swarm, { temp: true }); }
   Paint.render(); const list = Crew.agents.filter(a => !Crew.state.still && a.seen).map(a => ({ ...a, y: a.y - scrollY })); if (mine.on) list.push({ ...mine, y: mine.y - scrollY });
-  list.sort((a, b) => a.y - b.y); Brushes.draw(list); Sound.update(Crew.state.activity, t / 1000); header(); requestAnimationFrame(frame);
+  list.sort((a, b) => a.y - b.y); Brushes.draw(list); Sound.update(Crew.state.activity, t / 1000); requestAnimationFrame(frame);
 }
 motion.addEventListener?.('change', () => {
   Crew.state.still = motion.matches && !qs.has('motion');

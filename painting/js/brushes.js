@@ -101,7 +101,11 @@ const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
 
+let hasBrushes = false;
 function draw(list) {
+  // Clear once when the last brush leaves, then leave the empty layer alone.
+  if (!list.length && !hasBrushes) return;
+  hasBrushes = list.length > 0;
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (!list.length) return;
   gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -116,7 +120,7 @@ function draw(list) {
     gl.uniform2f(U.uBend, b.bx || 0, b.by || 0); gl.uniform1f(U.uLen, b.len); gl.uniform1f(U.uSize, b.size); gl.uniform1f(U.uFerrule, m.fer);
     gl.uniform1f(U.uScale, 1 + b.z / 1500); gl.uniform1f(U.uAlpha, b.alpha ?? 1); return m.n;
   };
-  const soft = list.length > 26 ? 6 : 30;
+  const soft = SITE.mobile.matches || list.length > 26 ? 6 : 30;
   gl.disable(gl.DEPTH_TEST); gl.uniform1f(U.uShadow, .40 / soft);
   for (const b of list) { const n = set(b); for (let j = 0; j < soft; j++) { const a = j * 2.4, r = Math.sqrt((j + .5) / soft); gl.uniform2f(U.uShift, Math.cos(a) * r, Math.sin(a) * r); gl.drawArrays(gl.TRIANGLES, 0, n); } }
   gl.uniform1f(U.uShadow, 0); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -129,7 +133,7 @@ function draw(list) {
 
 window.Brushes = {
   init(el) { cv = el; gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return false; build(); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', build); return true; },
-  resize() { w = document.documentElement.clientWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = w * dpr; cv.height = h * dpr; },
+  resize() { w = document.documentElement.clientWidth; h = innerHeight; dpr = SITE.pixelRatio; cv.width = w * dpr; cv.height = h * dpr; },
   draw,
 };
 })();

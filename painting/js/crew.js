@@ -33,7 +33,12 @@ function complete(t) { t.done = true; t.busy = false; t.onDone && t.onDone(); Cr
 /* do the whole task at once: used after a resize, for reduced motion, and for anything scrolled past */
 function instant(t) {
   if (t.done) return;
-  t.needs.forEach(instant);
+  // A fast scroll can reach a picture before its textures have decoded.
+  if (t.prepare && !t.prepare()) return;
+  for (const n of t.needs) {
+    instant(n);
+    if (!n.done) return;
+  }
   if (t.run) { t.run(1, 1); return complete(t); }
   for (const s of t.steps) {
     if (s.wash) { washTo(s.wash, 1); continue; }
@@ -86,7 +91,9 @@ class Agent {
     this.newPaint = s.color; this.state = 'fly';
   }
   washAt(f) { const b = this.box; return { x: b.x + b.w * f, y: b.y + b.h * (.5 + .42 * Math.sin(f * 17)) }; }
+  get parked() { return this.state === 'idle' && this.wait < -3; }
   update(dt, rate) {
+    if (this.parked) { this.x = this.hx; this.y = this.hy + scrollY; return; }
     const px = this.x, py = this.y; let press = 0;
     if (this.state === 'fly') {
       this.t += dt * rate / this.fly; const t = clamp(this.t, 0, 1), e = ease(t), a = this.from, b = this.to;
@@ -119,7 +126,7 @@ class Agent {
     this.az += (this.az0 + clamp(this.vx / 2600, -.32, .32) - this.az) * k * .5; this.tilt += ((press ? .82 : .52) - this.tilt) * k * .5;
     if (v > 60 && press) { let r = Math.atan2(this.vy, this.vx), d = ((r - this.roll) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2; this.roll += d * k * .7; }
   }
-  get seen() { const y = this.y - scrollY; return this.x > -820 && this.x < innerWidth + 130 && y > -160 && y < innerHeight + 620; }
+  get seen() { const y = this.y - scrollY; return !this.parked && this.x > -820 && this.x < innerWidth + 130 && y > -160 && y < innerHeight + 620; }
 }
 
 /* ---- every frame ---------------------------------------------------- */
@@ -130,7 +137,12 @@ function update(dt) {
   const open = [];
   for (const t of tasks) {
     if (t.done) continue;
-    if (t.bottom < top - 40 && !t.busy && quick > 0) { quick--; instant(t); continue; }
+    // Start loading a screen ahead of the brushes.
+    if (t.prepare) {
+      if (!t.wanted && !end && t.top > top + vh * 2) continue;
+      if (!t.prepare()) continue;
+    }
+    if (t.bottom < top - 40 && !t.busy && quick > 0) { instant(t); if (t.done) quick--; continue; }
     if (!t.wanted && !end && t.top > top + vh * .93) continue;
     if (!ready(t)) { t.needs.forEach(want); continue; }
     if (state.still) { if (quick-- > 0) instant(t); continue; }
@@ -148,7 +160,7 @@ function update(dt) {
     const off = a.task && !a.task.swarm && (a.task.bottom < top || a.task.top > top + vh);
     a.update(dt, state.speed * (off ? 3.5 : 1));
   }
-  for (let i = agents.length - 1; i >= 0; i--) if (agents[i].temp && agents[i].state === 'idle' && agents[i].wait < -3) agents.splice(i, 1);
+  for (let i = agents.length - 1; i >= 0; i--) if (agents[i].temp && agents[i].parked) agents.splice(i, 1);
   state.activity += (Math.min(1, state.press / 6) - state.activity) * Math.min(1, dt * 10);
 }
 

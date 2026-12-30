@@ -35,7 +35,7 @@ try {
     await shot("timeout");
     throw Error("Timed out on "+expression+" "+JSON.stringify(errors));
   };
-  const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<=820});
+  const size=(width,height,deviceScaleFactor=1)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor,mobile:width<=820});
   const motion=value=>send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value}]});
   const goto=async path=>{
     await send('Page.navigate',{url:origin+path});
@@ -55,6 +55,36 @@ try {
     await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:pt.x,y:pt.y});
     if(!hover) for(const type of ['mousePressed','mouseReleased'])await send("Input.dispatchMouseEvent",{type,x:pt.x,y:pt.y,button:"left",clickCount:1});
   };
+  // Hold the portrait and first project independently to exercise slow loads.
+  await size(390,844,3);
+  await motion('no-preference');
+  const {identifier}=await send("Page.addScriptToEvaluateOnNewDocument",{source:`
+    const decode = Image.prototype.decode;
+    window.release = {};
+    Image.prototype.decode = async function() {
+      const file = this.src.split('/').pop();
+      if (file === 'yash-sketch.webp' || file === 'clubevents-sketch.webp') {
+        await new Promise(resolve => window.release[file] = resolve);
+      }
+      return decode.call(this);
+    };
+  `});
+  await send('Page.navigate',{url:origin+'?speed=4#home'});
+  await wait('Boolean(window.release?.["yash-sketch.webp"])');
+  assert.equal(await ev('getComputedStyle(document.querySelector("#paint")).visibility'), 'hidden');
+  await shot('loading');
+  await ev('release["yash-sketch.webp"]()');
+  await wait('window.Studio && Crew.progress()[0] > 0');
+  assert.equal(await ev('getComputedStyle(document.querySelector("#paint")).visibility'), 'visible');
+  assert.deepEqual(await ev('["paint","brushes"].map(id => document.getElementById(id).width)'),[585,585]);
+  await shot('phone-live');
+  await jump('#story');
+  await wait('Boolean(window.release["clubevents-sketch.webp"])');
+  assert.equal(await ev('Studio.finished.has("clubevents-pencil0")'),false);
+  await ev('release["clubevents-sketch.webp"]()');
+  await wait('Studio.finished.has("clubevents-fine2")');
+  await send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
+
   await size(1440,900); await motion('reduce'); await goto('');
   assert.equal(await ev('Boolean(window.Enhance)'), false);
   await shot("home");
