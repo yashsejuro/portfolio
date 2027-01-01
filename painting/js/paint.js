@@ -19,7 +19,7 @@ const STROKE_FS = `#version 300 es
 precision highp float;
 in vec2 vP; in vec2 vUV;
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oH;
-uniform int uMode;            // 0 pigment, 1 picture, 2 pencil, 3 ribbon, 4 soft shadow, 5 flat fill
+uniform int uMode;            // 0 pigment, 1 picture, 2 pencil, 3 ribbon, 4 soft shadow, 5 flat fill, 6 portrait base
 uniform float uW,uL,uSeed,uBody,uDry,uRag,uAlpha,uLod,uTime,uMaskOn,uClipRag;
 uniform vec3 uC1,uC2,uC3; uniform vec3 uPal[6];
 uniform vec4 uMaskRect,uSrcRect,uClip; uniform vec2 uFade;
@@ -72,11 +72,13 @@ void main(){
     a*=smoothstep(.35,.65,texture(uMask,(vP+j-uMaskRect.xy)/uMaskRect.zw).r);
   }
   vec3 c;
-  if(uMode==1){
+  if(uMode==1 || uMode==6){
     vec2 q=vP+(vec2(s1,s2)-.5)*uLod*3.;
     vec2 uv=(q-uSrcRect.xy)/uSrcRect.zw;
     if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) discard;
     c=textureLod(uSrc,uv,uLod).rgb; a*=smoothstep(.3,.7,texture(uSrc,uv).a);
+    // A light monochrome underpainting uses the portrait texture already on hand.
+    if(uMode==6) c=vec3(.36+.60*dot(c,vec3(.3,.6,.1)));
     c*=1.+(streak-.5)*(.06+.05*uLod);
   } else if(uMode==3){
     float t=clamp(u/uL,0.,.9999)*5.+(s1-.5)*.5+(s3-.5)*.35; t=clamp(t,0.,4.999); int i=int(t);
@@ -378,7 +380,12 @@ function snapshot(pg, x, y, w, h, s = 2) {
 
 window.Paint = {
   init, setup, resize, render, decode, maskFrom, box, shadow, snapshot, curve, now, Painting, Stroke, paintings, lamp,
-  clear() { paintings.forEach(p => p.free()); paintings.length = 0; dirty = true; },
+  clear(keep) {
+    for (const pg of paintings) if (pg !== keep) pg.free();
+    paintings.length = 0;
+    if (keep) paintings.push(keep);
+    dirty = true;
+  },
   touch() { dirty = true; },
   get lost() { return gl.isContextLost(); },
 };

@@ -1,6 +1,6 @@
 /* =====================================================================
    The sunset at the end. A tiny picture is worked out in code first; the
-   swarm then looks at it, picks a colour and lays a stroke, big ones
+   renderer uses the colours to lay down strokes, big ones
    first. The strokes circle the sun and follow the hills.
    ===================================================================== */
 window.sunsetPlan = (W, H) => {

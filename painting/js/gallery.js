@@ -16,24 +16,14 @@
     const video = shot.querySelector('video');
     const title = piece.querySelector('h3').textContent;
     let waiting = false;
-    function showDetail() {
+    async function showDetail() {
       if (reduced.matches || viewer.open || waiting) return;
       waiting = true;
-      // Visitors may move onto a card before the brushes are finished.
-      const reveal = async () => {
-        if (!waiting) return;
-        if (!document.documentElement.classList.contains('flat') &&
-            !piece.querySelector('.cap').classList.contains('washed')) {
-          requestAnimationFrame(reveal);
-          return;
-        }
-        if (video) {
-          video.currentTime = 0;
-          try { await video.play(); } catch { return; }
-        }
-        if (waiting && !viewer.open) piece.classList.add('playing');
-      };
-      reveal();
+      if (video) {
+        video.currentTime = 0;
+        try { await video.play(); } catch { return; }
+      }
+      if (waiting && !viewer.open) piece.classList.add('playing');
     }
     function leave() { waiting = false; stop(piece); }
     shot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showDetail(); });

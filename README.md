@@ -1,6 +1,8 @@
 # Yash Divate — Portfolio
 
-An interactive portfolio rendered live by a WebGL2 painting engine (`painting/js/`) adapted from [Paint_Brush_Portfolio](https://github.com/Ravi-paribrajak/Paint_Brush_Portfolio) (MIT License, see [painting/LICENSE](painting/LICENSE)). It features 3D paintbrushes, section washes, a project gallery viewer, an interactive portrait easel, and a flat fallback for reduced-motion or non-WebGL browsers.
+An interactive portfolio rendered live by a WebGL2 painting engine (`painting/js/`) adapted from [Paint_Brush_Portfolio](https://github.com/Ravi-paribrajak/Paint_Brush_Portfolio) (MIT License, see [painting/LICENSE](painting/LICENSE)). The introduction, project cards and contact links are readable immediately. Three brushes on desktop or two on mobile colour the portrait. A single brush paints the timeline and adds sunset highlights as you scroll. Skip animation finishes the automatic strokes and Replay painting restarts them without clearing the interactive easel.
+
+Reduced motion shows the finished artwork without automatic brush movement. Browsers without WebGL use the flat layout with a 2D easel. Append `?flat` to preview it. Press M to toggle brush sound or R to replay.
 
 ## Run locally
 

@@ -55,7 +55,7 @@ try {
     await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:pt.x,y:pt.y});
     if(!hover) for(const type of ['mousePressed','mouseReleased'])await send("Input.dispatchMouseEvent",{type,x:pt.x,y:pt.y,button:"left",clickCount:1});
   };
-  // Hold the portrait and first project independently to exercise slow loads.
+  // The introduction, actions and project cards must not wait for WebGL textures.
   await size(390,844,3);
   await motion('no-preference');
   const {identifier}=await send("Page.addScriptToEvaluateOnNewDocument",{source:`
@@ -63,32 +63,63 @@ try {
     window.release = {};
     Image.prototype.decode = async function() {
       const file = this.src.split('/').pop();
-      if (file === 'yash-sketch.webp' || file === 'clubevents-sketch.webp') {
+      if (file === 'yash.webp' || file === 'front-sketch.webp') {
         await new Promise(resolve => window.release[file] = resolve);
       }
       return decode.call(this);
     };
   `});
-  await send('Page.navigate',{url:origin+'?speed=4#home'});
-  await wait('Boolean(window.release?.["yash-sketch.webp"])');
+  await send('Page.navigate',{url:origin+'#home'});
+  await wait('Boolean(window.release?.["yash.webp"])');
   assert.equal(await ev('getComputedStyle(document.querySelector("#paint")).visibility'), 'hidden');
+  assert.equal(await ev(`[...document.querySelectorAll('.hero-left p, .hero-right p, .cap, .shot img:first-child, .hello-foot > *')].every(el => {
+    const css = getComputedStyle(el);
+    return css.maskImage === 'none' && css.visibility === 'visible' && css.opacity === '1';
+  })`),true);
   await shot('loading');
-  await ev('release["yash-sketch.webp"]()');
-  await wait('window.Studio && Crew.progress()[0] > 0');
-  assert.equal(await ev('getComputedStyle(document.querySelector("#paint")).visibility'), 'visible');
+  await ev('release["yash.webp"]()');
+  await wait('window.Studio && Crew.agents.some(a => a.task)');
+  assert.equal(await ev('Crew.agents.length'),2);
   assert.deepEqual(await ev('["paint","brushes"].map(id => document.getElementById(id).width)'),[585,585]);
+  const checkHero = async () => {
+    const {overlap, overflow, reachable} = await ev(`(() => {
+      const tray = document.querySelector('.tray').getBoundingClientRect();
+      const overlap = [...document.querySelectorAll('.hero-left, .hero-right')].some(el => {
+        const r = el.getBoundingClientRect();
+        return r.top < tray.bottom && r.bottom > tray.top;
+      });
+      return {overlap, overflow: document.documentElement.scrollWidth - innerWidth, reachable: tray.bottom <= innerHeight};
+    })()`);
+    assert.equal(overlap, false, 'Controls cover the intro');
+    assert.equal(reachable, true, 'Skip should be on the first screen');
+    assert.equal(overflow, 0);
+  };
+  await checkHero();
   await shot('phone-live');
-  await jump('#story');
-  await wait('Boolean(window.release["clubevents-sketch.webp"])');
-  assert.equal(await ev('Studio.finished.has("clubevents-pencil0")'),false);
-  await ev('release["clubevents-sketch.webp"]()');
-  await wait('Studio.finished.has("clubevents-fine2")');
+  await tap('#skip-animation');
+  await wait('Crew.state.still && !Crew.agents.some(a => a.task)');
+  assert.equal(await ev('Crew.tasks.filter(t => t.pg.el.id === "home").every(t => t.done)'), true);
+  await jump('#paint-me');
+  await wait('Boolean(window.release["front-sketch.webp"])');
+  assert.equal(await ev('document.querySelector("#save").disabled'),true);
+  await ev('release["front-sketch.webp"]()');
+  await wait('!document.querySelector("#save").disabled');
+  await tap('.easel');
+  await jump('.play-acts');
+  await tap('#wipe');
+  await wait('Studio.finished.has("easel-pencil")');
+  await jump('#paint-me');
+  await tap('.easel');
+  await ev('window.painted = Paint.paintings.find(p => p.el.id === "paint-me").fbo; true');
+  await tap('#again');
+  await wait('!Crew.state.still && scrollY === 0 && Crew.agents.some(a => a.task)');
+  assert.equal(await ev('painted === Paint.paintings.find(p => p.el.id === "paint-me").fbo'),true);
   await send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
 
   await size(1440,900); await motion('reduce'); await goto('');
   assert.equal(await ev('Boolean(window.Enhance)'), false);
   await shot("home");
-  console.log(await ev("[...document.querySelectorAll('.hero h1 span,.portrait,.sun')].map(el=>el.getBoundingClientRect().toJSON())"));
+  assert.equal(await ev('getComputedStyle(document.querySelector(".tray")).display'), 'none');
   for(const sel of ['#work','.wall','#story','#paint-me','#hello']){
     await jump(sel); await shot('desktop-'+sel.slice(1));
   }
@@ -96,9 +127,47 @@ try {
   for(const sel of ['#work','#story','#paint-me','#hello']){
     await jump(sel);await shot('phone-'+sel.slice(1));
   }
-  await size(1280,800);await motion("no-preference");await goto('?speed=2');await delay(1200);await shot("live");
-  console.log(await ev("window.Crew?.progress()"));
-  await delay(3800);await shot("live-later");console.log(await ev("window.Crew?.progress()"));
+  await size(1280,800); await motion("no-preference"); await goto('');
+  assert.equal(await ev('Crew.agents.length'),3);
+  const elapsed = await ev(`new Promise(resolve => {
+    function check() {
+      if (Crew.tasks.filter(t => t.pg.el.id === "home").every(t => t.done)) resolve(performance.now());
+      else requestAnimationFrame(check);
+    }
+    check();
+  })`);
+  console.log('Desktop portrait completed at', Math.round(elapsed), 'ms since navigation');
+  await wait('Crew.agents.every(a => a.parked)');
+  await shot('live-later');
+  await tap('#again');
+  await delay(750);
+  await shot('live');
+  await jump('[data-id="keystone"] .shot');
+  await tap('[data-id="keystone"] .shot',true);
+  await wait('document.querySelector("[data-id=keystone]").classList.contains("playing")');
+  await shot('hover');
+  await jump('#story');
+  await wait('Crew.agents.some(a => a.task?.key.startsWith("story-band"))');
+  assert.equal(await ev('Crew.agents.filter(a => a.task).length'),1);
+  await shot('story-live');
+  await tap('#skip-animation');
+  await wait('!Crew.agents.some(a => a.task) && Studio.finished.has("story-band0")');
+  await jump('#hello');
+  await wait('Studio.finished.has("sunset-highlights")');
+  assert.equal(await ev('Crew.agents.some(a => a.task)'),false);
+  await tap('#again');
+  await jump('#hello');
+  await wait('Studio.finished.has("sunset-highlights")');
+  assert.equal(await ev('Crew.agents.length'),3);
+  assert.equal(await ev('performance.getEntriesByType("resource").some(r => r.name.endsWith("-sketch.webp") && !r.name.endsWith("front-sketch.webp"))'),false);
+  await shot('hello-live');
+  await size(375,667);
+  await goto('');
+  await checkHero();
+  await shot('small-phone');
+  await size(320,568); await goto(''); await checkHero();
+  await shot('compact-phone');
+  await size(1280,800);
   await goto('?flat');await delay(550);await shot("flat");
   assert.equal(await ev('Boolean(window.Enhance)'), true);
   await jump('[data-id="keystone"] .shot');

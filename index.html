@@ -7,10 +7,9 @@
 <meta name="description" content="Yash Divate, BCA student in Hubballi. Explore six projects, follow my journey and paint a portrait.">
 <meta name="theme-color" content="#F1F2F0">
 <meta property="og:title" content="Yash Divate, painted live">
-<meta property="og:description" content="A portfolio that twelve brushes paint while you watch.">
+<meta property="og:description" content="Explore six projects, watch a portrait come to life and paint your own.">
 <link rel="preload" href="/fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/media/yash.webp" as="image">
-<link rel="preload" href="/media/yash-sketch.webp" as="image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -34,19 +33,23 @@
     <div class="sun"></div>
     <div class="portrait" role="img" aria-label="Yash in a red striped shirt in front of a painted yellow sun"></div>
     <div class="hero-left">
-      <p class="lead wash">BCA Student. <br>A little creative, a little technical.</p>
-      <p class="acts wash"><a class="button" href="#work">See the work</a><a class="link" href="media/Yash_Divate_Internship_Resume.pdf" download>Download résumé</a></p>
+      <p class="lead">BCA Student. <br>A little creative, a little technical.</p>
+      <p class="acts"><a class="button" href="#work">See the work</a><a class="link" href="media/Yash_Divate_Internship_Resume.pdf" download>Download résumé</a></p>
     </div>
     <div class="hero-right">
-      <p class="wash">I’m Yash, a student in Hubballi. I build web apps with Python, Django and React.</p>
-      <p class="wash">After class, I’m usually playing Counter-Strike 2 or getting lost in Uncharted: The Lost Legacy.</p>
+      <p>I’m Yash, a student in Hubballi. I build web apps with Python, Django and React.</p>
+      <p>After class, I’m usually playing Counter-Strike 2 or getting lost in Uncharted: The Lost Legacy.</p>
+    </div>
+    <div class="tray" role="group" aria-label="Painting controls">
+      <button type="button" id="skip-animation">Skip animation</button>
+      <button type="button" id="again">Replay painting</button>
     </div>
   </section>
 
   <section id="work" class="work" data-ink="light">
     <div class="work-top">
       <h2 aria-label="Things I built"><span class="paint">THINGS</span><span class="paint">I BUILT</span></h2>
-      <p class="wash">Each project starts as a sketch. Pick a canvas for a closer look.</p>
+      <p>Pick a canvas for a closer look.</p>
     </div>
     <div class="wall">
       <article class="piece" data-id="clubevents">
@@ -54,7 +57,7 @@
           <img src="/media/clubevents.webp" loading="lazy" alt="ClubEvents event listing">
           <video muted loop playsinline preload="none" src="/media/clubevents-preview.mp4" aria-hidden="true"></video>
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>ClubEvents</h3><span>Django</span></div>
           <p>A campus calendar where students find events, book a seat and get a digital pass. Organisers can track attendance.</p>
           <nav aria-label="ClubEvents links"><a href="https://eventmanaging-blue.vercel.app/" target="_blank" rel="noopener">Visit site ↗</a><a href="https://github.com/yashsejuro/EventManaging" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -65,7 +68,7 @@
           <img src="/media/keystone.webp" loading="lazy" alt="Keystone project preview">
           <img class="detail" src="/media/keystone-alt.webp" loading="lazy" alt="">
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>Keystone</h3><span>FalkorDB</span></div>
           <p>Who should review a pull request? Keystone follows the links between files, authors and past reviews to explain each pick.</p>
           <nav aria-label="Keystone links"><a href="https://keystone-falkor-db.vercel.app/" target="_blank" rel="noopener">Visit site ↗</a><a href="https://github.com/yashsejuro/Keystone-Falkor-db" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -76,7 +79,7 @@
           <img src="/media/climate.webp" loading="lazy" alt="ClimatePulse AI project preview">
           <img class="detail" src="/media/climate-alt.webp" loading="lazy" alt="">
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>ClimatePulse AI</h3><span>TypeScript</span></div>
           <p>Compare the fastest route with one that avoids reported flooding, and see how many extra minutes the detour takes.</p>
           <nav aria-label="ClimatePulse AI links"><a href="https://github.com/yashsejuro/ClimatePulse-AI-" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -87,7 +90,7 @@
           <img src="/media/mplad.webp" loading="lazy" alt="MPLAD project preview">
           <img class="detail" src="/media/mplad-alt.webp" loading="lazy" alt="">
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>MPLAD</h3><span>FastAPI</span></div>
           <p>Upload public works spreadsheets and see which projects need a closer look, with reasons behind each flag.</p>
           <nav aria-label="MPLAD links"><a href="https://github.com/yashsejuro/MPLAD" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -98,7 +101,7 @@
           <img src="/media/careerly.webp" loading="lazy" alt="Careerly project preview">
           <img class="detail" src="/media/careerly-alt.webp" loading="lazy" alt="">
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>Careerly</h3><span>React</span></div>
           <p>A career planner that turns a student’s skills and interests into a roadmap of projects, skills to learn and internships.</p>
           <nav aria-label="Careerly links"><a href="https://careerly-pi.vercel.app/" target="_blank" rel="noopener">Visit site ↗</a><a href="https://github.com/yashsejuro/careerly" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -109,7 +112,7 @@
           <img src="/media/hygenious.webp" loading="lazy" alt="Hygenious project preview">
           <img class="detail" src="/media/hygenious-alt.webp" loading="lazy" alt="">
         </a>
-        <div class="cap wash">
+        <div class="cap">
           <div><h3>Hygenious</h3><span>Next.js</span></div>
           <p>Our Hack Karnataka prototype turns a photo of a shared space into a hygiene score and a list of areas to check.</p>
           <nav aria-label="Hygenious links"><a href="https://github.com/yashsejuro/Hygenious" target="_blank" rel="noopener">GitHub ↗</a></nav>
@@ -117,12 +120,12 @@
       </article>
     </div>
     <div class="apps">
-      <h3 class="wash">A few things I’ve earned</h3>
+      <h3>A few things I’ve earned</h3>
       <ul>
-        <li class="wash"><a href="https://www.hackerrank.com/certificates/d5449e3d5c82"><b>Software Engineer ↗</b>HackerRank · February 2026</a></li>
-        <li class="wash"><a href="https://www.hackerrank.com/certificates/ecf0196abe1d"><b>Python (Basic) ↗</b>HackerRank · February 2026</a></li>
-        <li class="wash"><a href="https://www.hackerrank.com/certificates/13b9d813d928"><b>SQL (Basic) ↗</b>HackerRank · March 2026</a></li>
-        <li class="wash"><a href="https://www.linkedin.com/in/yash-divate/details/certifications/"><b>All certifications ↗</b>View on LinkedIn</a></li>
+        <li><a href="https://www.hackerrank.com/certificates/d5449e3d5c82"><b>Software Engineer ↗</b>HackerRank · February 2026</a></li>
+        <li><a href="https://www.hackerrank.com/certificates/ecf0196abe1d"><b>Python (Basic) ↗</b>HackerRank · February 2026</a></li>
+        <li><a href="https://www.hackerrank.com/certificates/13b9d813d928"><b>SQL (Basic) ↗</b>HackerRank · March 2026</a></li>
+        <li><a href="https://www.linkedin.com/in/yash-divate/details/certifications/"><b>All certifications ↗</b>View on LinkedIn</a></li>
       </ul>
     </div>
   </section>
@@ -130,20 +133,20 @@
   <section id="story" class="story" data-ink="dark">
     <h2 aria-label="How I got here"><span class="paint">HOW I</span><span class="paint">GOT HERE</span></h2>
     <ol>
-      <li><div class="year wash">2023</div><div class="tale wash"><h3>My first lines of C++</h3><p>I started coding in Class 11. C++ was my first language.</p></div></li>
-      <li><div class="year wash">Aug 2025</div><div class="tale wash"><h3>College in Hubballi</h3><p>I started my BCA at KLE Society’s P. C. Jabin Science College. I’m in the class of 2028.</p></div></li>
-      <li><div class="year wash">Nov 2025</div><div class="tale wash"><h3>My first project</h3><p>At Hack Karnataka, my team and I built Hygenious, a prototype for checking hygiene from a photo.</p></div></li>
-      <li><div class="year wash">SIH</div><div class="tale wash"><h3>Second runner-up</h3><p>Our project, MPLAD, placed third in my college’s internal round of the Smart India Hackathon.</p></div></li>
-      <li><div class="year wash">Now</div><div class="tale wash"><h3>Four hackathons and counting</h3><p>I’m practising data structures and algorithms in Python and building tools like Keystone for other developers.</p></div></li>
+      <li><div class="year">2023</div><div class="tale"><h3>My first lines of C++</h3><p>I started coding in Class 11. C++ was my first language.</p></div></li>
+      <li><div class="year">Aug 2025</div><div class="tale"><h3>College in Hubballi</h3><p>I started my BCA at KLE Society’s P. C. Jabin Science College. I’m in the class of 2028.</p></div></li>
+      <li><div class="year">Nov 2025</div><div class="tale"><h3>My first project</h3><p>At Hack Karnataka, my team and I built Hygenious, a prototype for checking hygiene from a photo.</p></div></li>
+      <li><div class="year">SIH</div><div class="tale"><h3>Second runner-up</h3><p>Our project, MPLAD, placed third in my college’s internal round of the Smart India Hackathon.</p></div></li>
+      <li><div class="year">Now</div><div class="tale"><h3>Four hackathons and counting</h3><p>I’m practising data structures and algorithms in Python and building tools like Keystone for other developers.</p></div></li>
     </ol>
   </section>
 
   <section id="paint-me" class="play" data-ink="dark">
     <div class="play-side">
       <h2 aria-label="Your turn"><span class="paint">YOUR</span><span class="paint">TURN</span></h2>
-      <p class="wash">That’s me in pencil. Pick a colour, give my sunglasses a new look and save your painting.</p>
+      <p>That’s me in pencil. Pick a colour, give my sunglasses a new look and save your painting.</p>
       <div class="tubes" role="group" aria-label="Paint colour"></div>
-      <div class="play-acts wash">
+      <div class="play-acts">
         <label>Brush size <input id="size" type="range" min="10" max="110" value="42"></label>
         <button type="button" class="button" id="save">Save the picture</button>
         <button type="button" class="link" id="wipe">Start again</button>
@@ -155,12 +158,12 @@
   <section id="hello" class="hello" data-ink="light">
     <h2 aria-label="Say hello"><span class="paint">SAY</span><span class="paint">HELLO</span></h2>
     <div class="hello-foot">
-      <p class="lead wash">Have an internship in mind or a project we could build together?</p>
-      <p class="acts wash">
+      <p class="lead">Have an internship in mind or a project we could build together?</p>
+      <p class="acts">
         <a class="button sunny" href="mailto:yashsejuro.ys@gmail.com">yashsejuro.ys@gmail.com</a>
         <a class="link" href="media/Yash_Divate_Internship_Resume.pdf" download>Download résumé</a>
       </p>
-      <nav class="acts wash" aria-label="Profiles">
+      <nav class="acts" aria-label="Profiles">
         <a class="link" href="https://www.linkedin.com/in/yash-divate/">LinkedIn</a>
         <a class="link" href="https://github.com/yashsejuro">GitHub</a>
         <a class="link" href="https://leetcode.com/u/7OEgsfYTIi/">LeetCode</a>
@@ -175,14 +178,6 @@
   <div class="preview"></div>
 </dialog>
 <canvas id="brushes" aria-hidden="true"></canvas>
-
-<div class="tray" role="group" aria-label="Painting controls">
-  <span class="tray-count"><b id="done">0</b> of <b id="total">0</b> painted</span>
-  <button type="button" id="pause">Pause</button>
-  <button type="button" id="speed" aria-label="Painting speed">1×</button>
-  <button type="button" id="sound" aria-pressed="false">Sound off</button>
-  <button type="button" id="again">Start over</button>
-</div>
 
 <script src="/js/content.js"></script>
 <script src="/js/gallery.js"></script>

@@ -120,7 +120,7 @@ function draw(list) {
     gl.uniform2f(U.uBend, b.bx || 0, b.by || 0); gl.uniform1f(U.uLen, b.len); gl.uniform1f(U.uSize, b.size); gl.uniform1f(U.uFerrule, m.fer);
     gl.uniform1f(U.uScale, 1 + b.z / 1500); gl.uniform1f(U.uAlpha, b.alpha ?? 1); return m.n;
   };
-  const soft = SITE.mobile.matches || list.length > 26 ? 6 : 30;
+  const soft = SITE.mobile.matches ? 6 : 16;
   gl.disable(gl.DEPTH_TEST); gl.uniform1f(U.uShadow, .40 / soft);
   for (const b of list) { const n = set(b); for (let j = 0; j < soft; j++) { const a = j * 2.4, r = Math.sqrt((j + .5) / soft); gl.uniform2f(U.uShift, Math.cos(a) * r, Math.sin(a) * r); gl.drawArrays(gl.TRIANGLES, 0, n); } }
   gl.uniform1f(U.uShadow, 0); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);

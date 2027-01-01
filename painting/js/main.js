@@ -65,36 +65,29 @@ function flat() {
 if (qs.has('flat') || !Paint.init($('#paint')) || !Brushes.init($('#brushes'))) {
   flat(); return;
 }
-Crew.state.still = motion.matches && !qs.has('motion');
-root.classList.toggle('still', Crew.state.still);
 if (qs.has('clean')) document.body.classList.add('clean');
 if (qs.has('speed')) Crew.state.speed = Math.max(.25, Math.min(6, +qs.get('speed') || 1));
 await Promise.all([
   document.fonts.load('80px "Dela Gothic One"', 'YASH DIVATE'),
   document.fonts.load('18px "Instrument Sans"'),
-  Paint.decode('yash', 'paint'), Paint.decode('yash', 'pencil'),
+  Paint.decode('yash', 'paint'),
 ]);
 
-// Share in-flight and completed loads across resizes and restarts.
-const picturesReady = new Map();
-function preparePicture(id) {
-  if (!picturesReady.has(id)) {
-    picturesReady.set(id, false);
-    const layers = [Paint.decode(id, 'pencil')];
-    if (id !== 'front') layers.push(Paint.decode(id, 'paint'));
-    Promise.all(layers).then(() => picturesReady.set(id, true)).catch(error => {
-      console.warn('Could not load painting', id, error);
-      if (!root.classList.contains('flat')) flat();
-    });
-  }
-  return picturesReady.get(id);
+// The easel is the only sketch. Decode it once, shortly before it scrolls in.
+let sketchReady = false, sketchLoad;
+function prepareSketch() {
+  sketchLoad ??= Paint.decode('front', 'pencil').then(() => { sketchReady = true; }).catch(error => {
+    console.warn('Could not load the easel', error);
+    if (!root.classList.contains('flat')) flat();
+  });
+  return sketchReady;
 }
 
 /* ---- helpers for writing jobs --------------------------------------- */
-const finished = new Set(); let pages = {};
+const finished = new Set();
 const at = (pg, el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX - pg.x, y: r.top + scrollY - pg.y, w: r.width, h: r.height }; };
 function job(pg, key, y0, y1, o) {
-  const t = Crew.add(Object.assign({ key, top: pg.y + y0, bottom: pg.y + y1 }, o)); t.onDone = () => finished.add(key); if (finished.has(key)) t.redo = true; return t;
+  const t = Crew.add(Object.assign({ key, pg, top: pg.y + y0, bottom: pg.y + y1 }, o)); t.onDone = () => finished.add(key); if (finished.has(key)) t.redo = true; return t;
 }
 /* back-and-forth strokes that cover a box, split into n pieces of work */
 function scrub(b, angle, width, gap, bow = .06, over = .5) {
@@ -132,21 +125,27 @@ function headings(pg, list) {
   });
   pg.mask = Paint.maskFrom(m.canvas); return tasks;
 }
-const washes = (pg, els, color, o = {}) => els.map((el, i) => { if (el.classList.contains('washed')) return null; const b = at(pg, el); return job(pg, `${pg.el.id}-w-${o.tag || ''}${i}`, b.y, b.y + b.h, Object.assign({ order: 3, x: pg.x + b.x, steps: [S.wash(el, color)] }, o)); }).filter(Boolean);
-
-/* prime a white canvas, sketch on it, paint over the sketch */
-function framed(pg, id, el, frame, needs, tag) {
-  const f = at(pg, frame), b = at(pg, el), rect = [b.x, b.y, b.w, b.h], y0 = f.y, y1 = f.y + f.h, o = { x: pg.x + f.x, order: 2 };
-  const shade = job(pg, tag + '-shadow', y0, y1, { needs, time: .5, run: (n, d) => { if (d > 0) Paint.shadow(pg, f.x + 4, f.y + 14, f.w, f.h, 30, 1 - Math.pow(1 - .5, d)); } });
-  shade.prepare = () => preparePicture(id);
-  const prime = split(scrub(f, 0, Math.min(120, f.h / 4), .62, 0, .2), 2).map((p, i) => job(pg, `${tag}-prime${i}`, y0, y1, { ...o, order: 1, needs: [shade], steps: p.map(q => S.stroke(pg, q, { width: Math.min(120, f.h / 4), c: [C.white, '#FFFFFF', '#EEF0F6'], clip: [f.x, f.y, f.w, f.h], body: .2, dry: 0, rag: .1 }, 3600)) }));
-  const sketch = split(scrub(b, .5, 90, .62), 2).map((p, i) => job(pg, `${tag}-pencil${i}`, y0, y1, { ...o, kind: 'pencil', needs: prime, steps: p.map(q => S.stroke(pg, q, { mode: 2, src: [id, 'pencil'], rect, width: 110, c: [C.graphite], alpha: .85, clip: rect }, 3400)) }));
-  return { f, b, rect, sketch, prime, o, y0, y1 };
-}
-function picture(pg, id, el, frame, needs) {
-  const { b, rect, sketch, o, y0, y1 } = framed(pg, id, el, frame, needs, id), W = Math.max(46, b.w / 8);
-  const rough = split(scrub(b, -.42, W, .6), 3).map((p, i) => job(pg, `${id}-rough${i}`, y0, y1, { ...o, needs: sketch, steps: p.map(q => S.stroke(pg, q, { mode: 1, src: [id, 'paint'], rect, lod: 4.6, width: W, clip: rect, clipRag: 9, body: 1, dry: .3, rag: .2, c: ['#8890B8'] }, 3300)) }));
-  return split(scrub(b, .16, W * .62, .56, .03), 3).map((p, i) => job(pg, `${id}-fine${i}`, y0, y1, { ...o, needs: rough, steps: p.map(q => S.stroke(pg, q, { mode: 1, src: [id, 'paint'], rect, lod: .2, width: W * .62, clip: rect, clipRag: 9, body: .3, dry: .0, rag: .12, c: ['#F4F0E0'] }, 3600)) }));
+/* Prime the visitor's canvas only after the sketch texture has decoded. */
+function framed(pg, el, needs) {
+  const b = at(pg, el), rect = [b.x, b.y, b.w, b.h], bottom = b.y + b.h;
+  const shade = job(pg, 'easel-shadow', b.y, bottom, {
+    needs, prepare: prepareSketch,
+    run: () => Paint.shadow(pg, b.x + 4, b.y + 14, b.w, b.h, 30, .5),
+  });
+  const width = Math.min(120, b.h / 4);
+  const prime = job(pg, 'easel-prime', b.y, bottom, {
+    needs: [shade],
+    steps: scrub(b, 0, width, .62, 0, .2).map(path => S.stroke(pg, path, {
+      width, c: [C.white, '#FFFFFF', '#EEF0F6'], clip: rect, body: .2, dry: 0, rag: .1,
+    })),
+  });
+  const sketch = job(pg, 'easel-pencil', b.y, bottom, {
+    needs: [prime],
+    steps: scrub(b, .5, 90, .62).map(path => S.stroke(pg, path, {
+      mode: 2, src: ['front', 'pencil'], rect, width: 110, c: [C.graphite], alpha: .85, clip: rect,
+    })),
+  });
+  return { pg, rect, prime, sketch };
 }
 /* a hake brush floods a whole section, two passes at a time */
 function flood(pg, c, o = {}) {
@@ -158,32 +157,43 @@ function flood(pg, c, o = {}) {
 
 /* ---- the sections --------------------------------------------------- */
 function hero() {
-  const el = $('#home'), pg = pages.home = new Paint.Painting(el, C.canvas), s = at(pg, $('.sun')), cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = s.w / 2, W = R * .27;
+  const el = $('#home'), pg = new Paint.Painting(el, C.canvas), s = at(pg, $('.sun')), cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = s.w / 2, W = R * .27;
   const spiral = [], turns = (R - W * .45) / (W * .66); for (let i = 0; i <= turns * 26; i++) { const a = i / 26 * 6.283 - 1.9, r = i / 26 * W * .66; spiral.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
   for (let i = 1; i <= 20; i++) { const a = turns * 6.283 - 1.9 + i / 26 * 6.283; spiral.push([cx + Math.cos(a) * (R - W * .45), cy + Math.sin(a) * (R - W * .45)]); }
   const sun = job(pg, 'sun', s.y, s.y + s.h, { x: cx, order: 0, steps: [S.stroke(pg, spiral, { width: W, c: [C.yellow, C.yellowLight, C.orange], body: 1.5, dry: .03, rag: .14 }, R * 17)] });
   const rays = [], N = 26; for (let i = 0; i < N; i++) { const a = i / N * 6.283 - 1.6, r0 = R * 1.08, r1 = R * (i % 2 ? 1.24 : 1.4), xm = cx + Math.cos(a) * R * 1.24, ym = cy + Math.sin(a) * R * 1.24; if ($$('h1 .paint', el).some(q => { const l = at(pg, q); return xm > l.x - 20 && xm < l.x + l.w + 20 && ym > l.y - 4 && ym < l.y + l.h * 1.04; })) continue; const pb = at(pg, $('.portrait')); if (ym > pb.y + pb.h * .6 && xm > pb.x && xm < pb.x + pb.w) continue; rays.push([[cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], [cx + Math.cos(a) * r1, cy + Math.sin(a) * r1]]); }
-  const beams = split(rays, 3).map((p, i) => job(pg, `rays${i}`, s.y, s.y + s.h, { x: cx, needs: [sun], order: 2, steps: p.map((q, j) => S.stroke(pg, q, { width: R * .072, c: j % 3 ? [C.yellow, C.yellowLight, C.orange] : [C.orange, C.yellow, C.redLight], body: 1.5, dry: .3, rag: .3 }, 900)) }));
+  split(rays, 3).forEach((p, i) => job(pg, `rays${i}`, s.y, s.y + s.h, { x: cx, needs: [sun], order: 2, steps: p.map((q, j) => S.stroke(pg, q, { width: R * .072, c: j % 3 ? [C.yellow, C.yellowLight, C.orange] : [C.orange, C.yellow, C.redLight], body: 1.5, dry: .3, rag: .3 }, 900)) }));
   const [firstName, lastName] = $$('.paint', el), blue = [C.blue, C.blueLight, C.blueDeep];
-  const letters = headings(pg, [{ el: firstName, colors: blue, order: 0, needs: i => i >= 3 ? [sun] : [] }, { el: lastName, colors: blue, order: 0, needs: i => i < 2 ? [sun] : [] }]);
-  // the portrait sits on top of both
-  const b = at(pg, $('.portrait')), rect = [b.x, b.y, b.w, b.h], fade = [b.y + b.h * .70, b.y + b.h * .99], clip = [b.x - 4, b.y - 20, b.w + 8, b.h + 40], y0 = b.y, y1 = b.y + b.h;
-  const base = { src: ['yash', 'paint'], rect, mode: 1, clip, clipRag: 44 }, P = (key, paths, o, speed, needs, order = 1, n = 3) => split(paths, n).map((p, i) => job(pg, key + i, y0, y1, { x: b.x, needs, order, kind: o.mode === 2 ? 'pencil' : 'brush', steps: p.map(q => S.stroke(pg, q, { ...base, ...o }, speed)) }));
-  const line = P('p-line', scrub(b, .55, 120, .6), { mode: 2, src: ['yash', 'pencil'], width: 150, c: ['#22222A'], alpha: .92, fade }, 9000, [sun, ...beams, ...letters], 0, 3);
-  const block = P('p-block', scrub(b, -.7, 96, .55), { width: 96, lod: 5, body: 1.1, dry: .22, rag: .22, fade, c: ['#8A5236'] }, 5200, line, 0, 5);
-  const form = P('p-form', scrub(b, .35, 50, .56), { width: 50, lod: 2.4, body: .8, dry: .22, rag: .18, fade: [fade[0] - b.h * .03, fade[1] - b.h * .06], c: ['#B0714A'] }, 4700, block, 0, 6);
-  P('p-fine', scrub({ ...b, h: b.h * .9 }, -.5, 34, .54), { width: 34, lod: 0, body: .24, dry: 0, rag: .1, fade: [fade[0] - b.h * .05, fade[1] - b.h * .09], c: ['#C98A5E'] }, 4800, form, 0, 9);
-  washes(pg, $$('.wash', el), C.blue, { order: 1, needs: [sun] });
+  headings(pg, [{ el: firstName, colors: blue, order: 0, needs: i => i >= 3 ? [sun] : [] }, { el: lastName, colors: blue, order: 0, needs: i => i < 2 ? [sun] : [] }]);
+  // Lay the name and sun down first. Only the portrait needs moving brushes.
+  const b = at(pg, $('.portrait')), rect = [b.x, b.y, b.w, b.h];
+  const width = b.w / 7;
+  const paths = scrub(b, -.32, width, .6, .03);
+  const paint = {
+    src: ['yash', 'paint'], rect, mode: 1, width, lod: 0, body: .13, dry: 0, rag: .1,
+    clip: rect, clipRag: 12, fade: [b.y + b.h * .66, b.y + b.h * .94], c: ['#B0714A'],
+  };
+  job(pg, 'portrait-base', b.y, b.y + b.h, {
+    run: () => Paint.box(pg, ...rect, {
+      ...paint, mode: 6, body: 0, rag: 0, fade: [b.y + b.h * .61, b.y + b.h * .8],
+    }),
+  });
+  split(paths, SITE.brushes).forEach((group, i) => {
+    job(pg, 'portrait-' + i, b.y, b.y + b.h, {
+      animate: true, x: group[0][0][0],
+      steps: group.map(path => S.stroke(pg, path, paint, b.w * (SITE.mobile.matches ? 7 : 5))),
+    });
+  });
 }
 function work() {
-  const el = $('#work'), pg = pages.work = new Paint.Painting(el, C.canvas), wet = flood(pg, [C.blue, '#2A44EE', '#1424A8']), hs = $$('.paint', el);
-  headings(pg, hs.map((h, i) => ({ el: h, colors: [C.white, '#FFFFFF', '#FFE489'], needs: wet(at(pg, h).y + at(pg, h).h), rule: '#A9B6FF' })));
-  $$('.piece', el).forEach(p => { const b = at(pg, p), fine = picture(pg, p.dataset.id, $('.shot', p), p, wet(b.y + b.h * .7)); washes(pg, [$('.cap', p)], C.blue, { tag: p.dataset.id, needs: fine.slice(0, 1) }); });
-  washes(pg, $$('.work-top .wash', el), C.yellow, { tag: 'top', needs: wet(at(pg, $('.work-top', el)).y + 200) });
-  $$('.apps .wash', el).forEach((a, i) => { const b = at(pg, a); washes(pg, [a], C.yellow, { tag: 'app' + i, needs: wet(b.y + b.h) }); });
+  const el = $('#work'), pg = new Paint.Painting(el, C.blue);
+  const wet = flood(pg, [C.blue, '#2A44EE', '#1424A8']);
+  headings(pg, $$('.paint', el).map(h => ({
+    el: h, colors: [C.white, '#FFFFFF', '#FFE489'], needs: wet(at(pg, h).y + at(pg, h).h), rule: '#A9B6FF',
+  })));
 }
 function story() {
-  const el = $('#story'), pg = pages.story = new Paint.Painting(el, C.canvas), hs = $$('.paint', el);
+  const el = $('#story'), pg = new Paint.Painting(el, C.canvas), hs = $$('.paint', el);
   headings(pg, hs.map(h => ({ el: h, colors: [C.red, C.redLight, C.redDeep] })));
   const rows = $$('.year', el).map(y => at(pg, y)), H = rows[0].h, w = pg.w, gap = rows.length > 1 ? rows[1].y - rows[0].y : 240, pts = [], R = gap / 2, far = Math.max(R * .55, w * .04);
   rows.forEach((r, i) => {
@@ -197,50 +207,101 @@ function story() {
   let line; const make = () => line = line || new Paint.Stroke(pg, pts, { mode: 3, width: H * 1.02, body: 1.25, dry: 0, rag: .1, pal: [C.blue, C.green, C.red, C.rose, C.violet, C.blue], c: [C.blue] });
   const L = make().len, per = rows.map((r, i) => i === rows.length - 1 ? 1 : ((r.y - rows[0].y) / gap * (w - 2 * far + R * 1.6) + w - far * .5) / L); let prev = [];
   const cols = [C.blue, C.green, C.red, C.rose, C.violet];
-  rows.forEach((r, i) => { const t = job(pg, `story-band${i}`, i ? rows[i - 1].y : r.y, r.y + H, { order: 0, needs: prev, x: i % 2 ? pg.w : 0, steps: [S.part(pg, make, Math.min(1, per[i]), 2300, cols[i], H * 1.02)] }); prev = [t]; const li = $$('li', el)[i]; washes(pg, $$('.wash', li), i ? cols[i] : C.blue, { tag: 'y' + i, order: 1, needs: [t] }); });
+  rows.forEach((r, i) => {
+    const t = job(pg, 'story-band' + i, r.y - H, r.y + H, {
+      animate: true, agent: 0, needs: prev,
+      steps: [S.part(pg, make, Math.min(1, per[i]), 2300, cols[i], H * 1.02)],
+    });
+    prev = [t];
+  });
 }
 let easel;
 function play() {
-  const el = $('#paint-me'), pg = pages.play = new Paint.Painting(el, C.canvas), wet = flood(pg, [C.yellow, '#FFD02E', '#FFAE12'], { toEdge: true }), hs = $$('.paint', el), all = wet(1e9);
+  const el = $('#paint-me'), pg = new Paint.Painting(el, C.canvas), wet = flood(pg, [C.yellow, '#FFD02E', '#FFAE12'], { toEdge: true }), hs = $$('.paint', el), all = wet(1e9);
   headings(pg, hs.map(h => ({ el: h, colors: [C.blue, C.blueLight, C.blueDeep], needs: wet(at(pg, h).y + at(pg, h).h) })));
-  washes(pg, $$('.wash', el), C.blue, { needs: all });
-  const box = $('.easel', el), f = framed(pg, 'front', box, box, all, 'easel');
+  easel = framed(pg, $('.easel', el), all);
   $$('.tubes button', el).forEach((b, i) => { const r = at(pg, b), cx = r.x + r.w / 2, cy = r.y + r.h / 2, q = r.w / 62, p = []; for (let k = 0; k < 34; k++) p.push([cx + Math.cos(k * .42) * k * .52 * q, cy + Math.sin(k * .42) * k * .52 * q]); job(pg, `tube${i}`, r.y, r.y + r.h, { x: r.x + pg.x, order: 2, needs: all, steps: [S.stroke(pg, p, { width: 23 * q, c: TUBES[i].slice(1), body: 2.1, dry: 0, rag: .16 }, 420)] }); });
-  easel = { pg, ...f };
 }
 function hello() {
-  const el = $('#hello'), pg = pages.hello = new Paint.Painting(el, C.yellow), plan = sunsetPlan(pg.w, pg.h), keep = [...$$('.paint', el), ...$$('.wash', el)].map(e => at(pg, e)), size = n => Math.ceil(n / (innerWidth < 760 ? 14 : 11));
-  const lay = (name, list, n, speed, needs) => split(list, n).map((p, i) => { const ys = p.map(q => q.pts[0][1]); return job(pg, `sunset-${name}${i}`, Math.min(...ys), Math.max(...ys) + 20, { needs, order: 0, x: pg.x + p[0].pts[0][0], swarm: true, steps: p.map(q => S.stroke(pg, q.pts, q.o, speed)) }); });
-  // leave room for the words
-  plan.top = plan.top.filter(q => !q.pts.some(([x, y]) => keep.some(b => x > b.x - 26 && x < b.x + b.w + 26 && y > b.y - 14 && y < b.y + b.h + 14)));
-  const under = lay('under', plan.base[0], size(plan.base[0].length * 6), 4200, []), base = lay('base', plan.base[1], size(plan.base[1].length * 6), 4200, under), mid = lay('mid', plan.mid, size(plan.mid.length), 2700, base), top = lay('top', plan.top, size(plan.top.length), 1100, mid);
-  const under2 = e => { const b = at(pg, e); return mid.filter(t => t.top - pg.y < b.y + b.h + 20 && t.bottom - pg.y > b.y - 20); };
-  headings(pg, $$('.paint', el).map(h => ({ el: h, colors: [C.white, '#FFFFFF', '#FFE489'], needs: under2(h), order: 1, rule: '#FFFFFF' })));
-  $$('.wash', el).forEach((w, i) => washes(pg, [w], C.yellow, { needs: under2(w), order: 1, tag: 'h' + i }));
+  const el = $('#hello'), pg = new Paint.Painting(el, C.yellow);
+  const labels = $$('h2 .paint, .hello-foot > *', el).map(e => at(pg, e));
+  const accents = [];
+  // Generate the sunset only on approach. Its layers share one static background.
+  const sky = job(pg, 'sunset', 0, pg.h, {
+    run() {
+      const plan = sunsetPlan(pg.w, pg.h);
+      const details = plan.top.filter(q => !q.pts.some(([x,y]) => labels.some(b =>
+        x > b.x - 26 && x < b.x + b.w + 26 && y > b.y - 14 && y < b.y + b.h + 14)));
+      const highlights = details.filter(q => q.pts[0][1] < plan.sun.y && q.o.width < plan.sun.r * .19).slice(0, 4);
+      for (const q of [...plan.base.flat(), ...plan.mid, ...details]) {
+        if (highlights.includes(q)) {
+          accents.push(S.stroke(pg, q.pts, q.o, 480));
+        } else {
+          const stroke = new Paint.Stroke(pg, q.pts, q.o);
+          stroke.paintTo(stroke.len);
+        }
+      }
+    },
+  });
+  headings(pg, $$('h2 .paint', el).map(h => ({
+    el: h, colors: [C.white, '#FFFFFF', '#FFE489'], needs: [sky], rule: '#FFFFFF',
+  })));
+  job(pg, 'sunset-highlights', pg.h * .35, pg.h * .55, {
+    animate: true, needs: [sky], steps: accents, x: pg.w * .73,
+  });
 }
 
 /* ---- build, and rebuild when the window changes ---------------------- */
-let width = 0;
-function build() {
-  width = root.clientWidth; live = null; Paint.clear(); Crew.reset(); easel = null; Paint.resize(); Brushes.resize();
-  hero(); work(); story(); play(); hello();
-  Crew.hire('wide', 1); Crew.hire('pencil', 3); Crew.hire('brush', SITE.brushes - 1); swarmed = false;
-  Crew.tasks.filter(t => t.redo).forEach(t => Crew.instant(t)); count();
-  // Resizing resets the opaque WebGL buffer to black. Paint it before showing it.
+let width = 0, introStart = 0;
+function build(replay = false) {
+  width = root.clientWidth;
+  // A replay must leave the visitor's painting and the easel controls intact.
+  const keep = replay ? easel.pg : null;
+  live = null;
+  Paint.clear(keep);
+  Crew.reset(keep);
+  Paint.resize();
+  Brushes.resize();
+  hero();
+  work();
+  story();
+  if (!keep) play();
+  hello();
+  Crew.hire('brush', SITE.brushes);
+  Crew.tasks.filter(t => t.redo).forEach(Crew.instant);
+  Crew.update(0);
   Paint.render();
   header();
+  introStart = scrollY < $('#home').offsetHeight ? performance.now() : 0;
 }
-let swarmed = false;
-function count() { const [a, b] = Crew.progress(); $('#done').textContent = a; $('#total').textContent = b; }
-Crew.changed = count;
 let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (root.clientWidth !== width || innerWidth > 820) build(); }, 220); });
 for (const cv of [$('#paint'), $('#brushes')]) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); flat(); }, {once:true});
 }
 
+let skipped = false;
+function setMotion() {
+  const reduced = motion.matches && !qs.has('motion');
+  Crew.state.still = reduced || skipped;
+  root.classList.toggle('still', reduced);
+  $('#skip-animation').hidden = skipped;
+  if (Crew.state.still) tour = false;
+}
+function skip() {
+  skipped = true;
+  setMotion();
+  Crew.update(0);
+  Paint.render();
+  Brushes.draw([]);
+  $('#again').focus({ preventScroll: true });
+}
 function again() {
-  finished.clear(); $$('.washed').forEach(e => { e.classList.remove('washed'); e.classList.add('wash'); e.style.removeProperty('--w'); });
-  $$('.wash').forEach(e => e.style.removeProperty('--w')); root.classList.add('touring'); scrollTo(0, 0); build(); requestAnimationFrame(() => root.classList.remove('touring'));
+  skipped = false;
+  tour = false;
+  setMotion();
+  finished.clear();
+  scrollTo({ top: 0, behavior: 'instant' });
+  build(true);
 }
 
 /* ---- your turn ------------------------------------------------------- */
@@ -250,7 +311,7 @@ const box = $('.easel'), local = e => [e.pageX - easel.pg.x, e.pageY - easel.pg.
 box.addEventListener('pointerenter', e => { mine.on = true; mine.x = e.pageX; mine.y = e.pageY; });
 box.addEventListener('pointerleave', () => { if (!live) mine.on = false; });
 box.addEventListener('pointerdown', e => {
-  if (live || !easel || !easel.sketch.every(t => t.done)) return; box.setPointerCapture(e.pointerId); mine.on = true; trail = [local(e)]; mine.tx = e.pageX; mine.ty = e.pageY;
+  if (live || !easel || !easel.sketch.done) return; box.setPointerCapture(e.pointerId); mine.on = true; trail = [local(e)]; mine.tx = e.pageX; mine.ty = e.pageY;
   live = new Paint.Stroke(easel.pg, [trail[0], [trail[0][0] + .5, trail[0][1]]], { width: brushW(), c: TUBES[tube].slice(1), body: 1.35, dry: 0, rag: .16, clip: easel.rect, live: true });
 });
 box.addEventListener('pointermove', e => {
@@ -280,24 +341,32 @@ function minePaint(dt) {
   if (live) Crew.state.press += Math.min(2, v / 400);
 }
 $('#wipe').addEventListener('click', () => {
-  for (const t of Crew.tasks) if (/^easel-(prime|pencil)/.test(t.key)) { t.done = false; t.busy = false; t.steps.forEach(s => s.live = null); Crew.agents.forEach(a => a.task === t && a.drop()); finished.delete(t.key); } count();
+  for (const task of [easel.prime, easel.sketch]) {
+    task.done = false;
+    task.steps.forEach(step => step.live = null);
+    finished.delete(task.key);
+  }
+  Crew.instant(easel.sketch);
 });
 $('#save').addEventListener('click', () => {
-  if (!easel || !easel.sketch.every(t => t.done)) return;
+  if (!easel || !easel.sketch.done) return;
   const [x,y,w,h] = easel.rect;
   download(Paint.snapshot(easel.pg, x,y,w,h,1400 / w));
 });
 
 /* ---- controls --------------------------------------------------------- */
-$('#speed').textContent = Crew.state.speed + '×';
-const SPEEDS = [1, 2, .5]; let tour = qs.has('tour');
-const pause = () => { Crew.state.paused = !Crew.state.paused; tour = false; $('#pause').textContent = Crew.state.paused ? 'Resume' : 'Pause'; };
-const speed = () => { Crew.state.speed = SPEEDS[(SPEEDS.indexOf(Crew.state.speed) + 1) % 3]; $('#speed').textContent = `${Crew.state.speed}×`.replace('0.5', '½'); };
-const sound = () => { const on = Sound.toggle(); $('#sound').textContent = on ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', on); };
-$('#pause').onclick = pause; $('#speed').onclick = speed; $('#sound').onclick = sound; $('#again').onclick = again;
+let tour = qs.has('tour');
+setMotion();
+$('#skip-animation').onclick = skip;
+$('#again').onclick = again;
 addEventListener('keydown', e => {
-  if ($('#viewer').open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input')) return; const k = e.key.toLowerCase();
-  if (k === ' ' && e.target === document.body) { e.preventDefault(); pause(); } else if (k === 's') speed(); else if (k === 'm') sound(); else if (k === 'r') again(); else if (k === 'h') document.body.classList.toggle('clean'); else if (k === 't') tour = !tour; else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+  if ($('#viewer').open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm') Sound.toggle();
+  else if (k === 'r') again();
+  else if (k === 'h') document.body.classList.toggle('clean');
+  else if (k === 't' && !Crew.state.still) tour = !tour;
+  else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
 });
 for (const n of ['wheel', 'touchstart', 'pointerdown']) addEventListener(n, () => tour = false, { passive: true });
 addEventListener('pointermove', e => { Paint.lamp.tx = e.clientX / innerWidth; Paint.lamp.ty = e.clientY / innerHeight * .8 - .1; }, { passive: true });
@@ -305,7 +374,7 @@ addEventListener('pointermove', e => { Paint.lamp.tx = e.clientX / innerWidth; P
 /* the hands-free tour waits for the paint, then moves on */
 let ty = 0, tv = 0;
 function drive(dt) {
-  if (!tour || Crew.state.paused) { ty = scrollY; tv = 0; root.classList.remove('touring'); return; }
+  if (!tour) { ty = scrollY; tv = 0; root.classList.remove('touring'); return; }
   root.classList.add('touring'); const max = root.scrollHeight - innerHeight; if (Math.abs(ty - scrollY) > 4) ty = scrollY;
   const want = Crew.waiting() ? 0 : innerHeight * .62; tv += (want - tv) * (1 - Math.exp(-dt * 3)); ty = Math.min(max, ty + tv * dt); scrollTo(0, ty);
   if (ty >= max - 1 && !Crew.waiting()) tour = false;
@@ -324,21 +393,20 @@ let last = performance.now();
 function frame(t) {
   if (root.classList.contains('flat')) return;
   const dt = Math.min(.05, Math.max(.001, (t - last) / 1000)); last = t;
+  // Bound the reveal in wall time even on devices that drop frames.
+  if (introStart && (t - introStart) * Crew.state.speed >= 2450) {
+    Crew.tasks.filter(task => task.pg.el.id === 'home').forEach(Crew.instant);
+    introStart = 0;
+  }
   drive(dt); Crew.update(dt); minePaint(dt);
-  const disabled = easel.sketch.some(task => !task.done);
+  const disabled = !easel.sketch.done;
   if ($('#save').disabled !== disabled) $('#save').disabled = $('#wipe').disabled = disabled;
-  if (!swarmed && !Crew.state.still && Crew.tasks.some(j => j.swarm && !j.done && j.top < scrollY + innerHeight * .9)) { swarmed = true; Crew.hire('brush', SITE.mobile.matches ? 12 : SITE.swarm, { temp: true }); }
-  Paint.render(); const list = Crew.agents.filter(a => !Crew.state.still && a.seen).map(a => ({ ...a, y: a.y - scrollY })); if (mine.on) list.push({ ...mine, y: mine.y - scrollY });
+  Paint.render();
+  const list = Crew.agents.filter(a => !Crew.state.still && a.seen).map(a => ({ ...a, y: a.y - scrollY }));
+  if (mine.on) list.push({ ...mine, y: mine.y - scrollY });
   list.sort((a, b) => a.y - b.y); Brushes.draw(list); Sound.update(Crew.state.activity, t / 1000); requestAnimationFrame(frame);
 }
-motion.addEventListener?.('change', () => {
-  Crew.state.still = motion.matches && !qs.has('motion');
-  root.classList.toggle('still', Crew.state.still);
-  if (Crew.state.still) {
-    tour = false; Crew.state.paused = false;
-    $('#pause').textContent = 'Pause';
-  }
-});
+motion.addEventListener?.('change', setMotion);
 requestAnimationFrame(frame);
 window.Studio = { build, again, finished };
 })().catch(error => {

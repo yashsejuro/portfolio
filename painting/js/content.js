@@ -1,6 +1,6 @@
 // Brush counts, paint colours and local WebGL textures. Text and links live in index.html.
 window.SITE = {
-  brushes: 12, swarm: 42,
+  get brushes() { return this.mobile.matches ? 2 : 3; },
   mobile: matchMedia('(max-width: 820px), (pointer: coarse)'),
   get pixelRatio() { return Math.min(devicePixelRatio || 1, this.mobile.matches ? 1.5 : 2); },
 };
@@ -14,7 +14,7 @@ window.PAINT = {
   white: '#FBFBF7', graphite: '#3A3A42',
 };
 
-window.WORK = [...document.querySelectorAll('.piece')].map(card => ({id: card.dataset.id}));
-window.PICTURES = Object.fromEntries(['yash', 'front', ...WORK.map(w => w.id)].map(id => [
-  id, {paint: 'media/' + id + '.webp', pencil: 'media/' + id + '-sketch.webp'}
-]));
+window.PICTURES = {
+  yash: { paint: 'media/yash.webp' },
+  front: { pencil: 'media/front-sketch.webp' },
+};

@@ -162,17 +162,7 @@ function setupFlatFallback() {
     if (activated || !root.classList.contains('flat') || !root.classList.contains('interactive')) return;
     activated = true;
 
-    const heroItems = document.querySelectorAll('.hero .sun, .hero .portrait, .hero-left, .hero-right');
-    gsap.from(heroItems, {
-      opacity: 0,
-      y: 16,
-      duration: 0.45,
-      stagger: 0.06,
-      ease: 'power3.out',
-      clearProps: 'transform,opacity',
-    });
-
-    const targets = [...document.querySelectorAll('.piece, .apps li, .story li, .hello-foot')];
+    const targets = [...document.querySelectorAll('.apps li, .story li')];
     if ('IntersectionObserver' in window) {
       io = new IntersectionObserver(
         entries => {
