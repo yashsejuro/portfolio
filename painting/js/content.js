@@ -1,6 +1,6 @@
 // Brush counts, paint colours and local WebGL textures. Text and links live in index.html.
 window.SITE = {
-  get brushes() { return this.mobile.matches ? 2 : 3; },
+  get brushes() { return this.mobile.matches ? 2 : 11; },
   mobile: matchMedia('(max-width: 820px), (pointer: coarse)'),
   get pixelRatio() { return Math.min(devicePixelRatio || 1, this.mobile.matches ? 1.5 : 2); },
 };
@@ -14,7 +14,8 @@ window.PAINT = {
   white: '#FBFBF7', graphite: '#3A3A42',
 };
 
-window.PICTURES = {
-  yash: { paint: 'media/yash.webp' },
-  front: { pencil: 'media/front-sketch.webp' },
-};
+// Listing a texture here does not request it. Desktop sketches load on approach.
+const projects = [...document.querySelectorAll('.piece')].map(card => card.dataset.id);
+window.PICTURES = Object.fromEntries(['yash', 'front', ...projects].map(id => [
+  id, { paint: 'media/' + id + '.webp', pencil: 'media/' + id + '-sketch.webp' },
+]));

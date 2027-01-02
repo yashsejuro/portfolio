@@ -25,6 +25,18 @@ section { position: relative; }
 
 /* painted words: the DOM keeps the space, the brushes fill it in */
 .paint { display: block; width: max-content; font-family: var(--display); line-height: 1; color: transparent; user-select: none; }
+/* Avoid flashing the finished desktop title before the first stroke. */
+@media (min-width: 821px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .loading .hero :is(h1, .sun, .hero-left, .hero-right) { visibility: hidden; }
+}
+/* Only the full desktop animation replaces the project images with canvas paint. */
+.painting.detailed .piece { background: none; box-shadow: none; }
+.painting.detailed .shot img:first-child { visibility: hidden; }
+.painting.detailed .wash:not(:focus-within) {
+  mask-image: linear-gradient(98deg, #000 calc(var(--w, 0) * 1% - 16%), transparent calc(var(--w, 0) * 1%));
+}
+.painting.detailed .cap:focus-within { background: white; }
+.painting.detailed .year { -webkit-text-stroke: 0; }
 .lead { font-size: clamp(21px, 1.75vw, 28px); line-height: 1.32; font-weight: 500; letter-spacing: -.012em; text-wrap: balance; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .button { display: inline-block; border: 0; cursor: pointer; background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; line-height: 1; padding: 17px 24px; border-radius: 10px; text-decoration: none; transition: background .2s, transform .2s; }

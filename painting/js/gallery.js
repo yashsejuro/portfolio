@@ -19,6 +19,10 @@
     async function showDetail() {
       if (reduced.matches || viewer.open || waiting) return;
       waiting = true;
+      while (waiting && document.documentElement.classList.contains('painting') && piece.querySelector('.cap.wash')) {
+        await new Promise(requestAnimationFrame);
+      }
+      if (!waiting || viewer.open) return;
       if (video) {
         video.currentTime = 0;
         try { await video.play(); } catch { return; }

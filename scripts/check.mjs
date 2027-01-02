@@ -55,7 +55,7 @@ try {
     await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:pt.x,y:pt.y});
     if(!hover) for(const type of ['mousePressed','mouseReleased'])await send("Input.dispatchMouseEvent",{type,x:pt.x,y:pt.y,button:"left",clickCount:1});
   };
-  // The introduction, actions and project cards must not wait for WebGL textures.
+  // On mobile the introduction, actions and project cards must not wait for WebGL textures.
   await size(390,844,3);
   await motion('no-preference');
   const {identifier}=await send("Page.addScriptToEvaluateOnNewDocument",{source:`
@@ -107,13 +107,14 @@ try {
   await tap('.easel');
   await jump('.play-acts');
   await tap('#wipe');
-  await wait('Studio.finished.has("easel-pencil")');
+  await wait('Studio.finished.has("easel-pencil1")');
   await jump('#paint-me');
   await tap('.easel');
   await ev('window.painted = Paint.paintings.find(p => p.el.id === "paint-me").fbo; true');
   await tap('#again');
   await wait('!Crew.state.still && scrollY === 0 && Crew.agents.some(a => a.task)');
   assert.equal(await ev('painted === Paint.paintings.find(p => p.el.id === "paint-me").fbo'),true);
+  assert.equal(await ev('performance.getEntriesByType("resource").some(r => r.name.endsWith("-sketch.webp") && !r.name.endsWith("front-sketch.webp"))'), false);
   await send("Page.removeScriptToEvaluateOnNewDocument",{identifier});
 
   await size(1440,900); await motion('reduce'); await goto('');
@@ -128,7 +129,13 @@ try {
     await jump(sel);await shot('phone-'+sel.slice(1));
   }
   await size(1280,800); await motion("no-preference"); await goto('');
-  assert.equal(await ev('Crew.agents.length'),3);
+  const tools = () => ev('["wide","pencil","brush"].map(kind => Crew.agents.filter(a => a.want === kind).length)');
+  assert.deepEqual(await tools(), [1,3,11]);
+  assert.equal(await ev('Crew.tasks.filter(t => t.key.startsWith("p-fine")).length'),9);
+  await wait('Crew.agents.some(a => a.task?.key.startsWith("home-h"))');
+  await shot('desktop-letters');
+  await wait('Crew.agents.some(a => a.task?.key.startsWith("p-line"))');
+  await shot('desktop-sketch');
   const elapsed = await ev(`new Promise(resolve => {
     function check() {
       if (Crew.tasks.filter(t => t.pg.el.id === "home").every(t => t.done)) resolve(performance.now());
@@ -137,18 +144,23 @@ try {
     check();
   })`);
   console.log('Desktop portrait completed at', Math.round(elapsed), 'ms since navigation');
+  assert.ok(elapsed > 2450, 'Desktop portrait should complete every layer without the mobile cutoff');
+  assert.equal(await ev('document.querySelectorAll("#home .wash").length'), 0);
   await wait('Crew.agents.every(a => a.parked)');
   await shot('live-later');
   await tap('#again');
   await delay(750);
   await shot('live');
   await jump('[data-id="keystone"] .shot');
+  await wait('Crew.agents.some(a => a.task?.key.startsWith("keystone-pencil"))');
+  await shot('desktop-project-sketch');
+  await wait('Studio.finished.has("keystone-fine2")');
   await tap('[data-id="keystone"] .shot',true);
   await wait('document.querySelector("[data-id=keystone]").classList.contains("playing")');
   await shot('hover');
   await jump('#story');
   await wait('Crew.agents.some(a => a.task?.key.startsWith("story-band"))');
-  assert.equal(await ev('Crew.agents.filter(a => a.task).length'),1);
+  assert.equal(await ev('Crew.agents.filter(a => a.task?.key.startsWith("story-band")).length'),1);
   await shot('story-live');
   await tap('#skip-animation');
   await wait('!Crew.agents.some(a => a.task) && Studio.finished.has("story-band0")');
@@ -158,9 +170,21 @@ try {
   await tap('#again');
   await jump('#hello');
   await wait('Studio.finished.has("sunset-highlights")');
-  assert.equal(await ev('Crew.agents.length'),3);
-  assert.equal(await ev('performance.getEntriesByType("resource").some(r => r.name.endsWith("-sketch.webp") && !r.name.endsWith("front-sketch.webp"))'),false);
+  assert.deepEqual(await tools(),[1,3,11]);
+  assert.deepEqual(await ev('Crew.tasks.filter(t => t.pg.el.id === "hello" && t.animate).map(t => t.key)'), ['sunset-highlights']);
+  assert.equal(await ev('document.querySelectorAll("#hello .wash").length'),0);
   await shot('hello-live');
+  // Switching across the breakpoint must release hidden desktop content.
+  await tap('#again');
+  await size(820,850);
+  await wait('Crew.agents.length === 2');
+  assert.equal(await ev('document.querySelectorAll(".wash").length'),0);
+  assert.equal(await ev('getComputedStyle(document.querySelector(".shot img")).visibility'), 'visible');
+  await size(1200,800);
+  await wait('Crew.agents.length === 15');
+  await tap('#skip-animation');
+  await wait('Studio.finished.has("p-fine8")');
+  assert.equal(await ev('document.querySelectorAll("#home .wash").length'),0);
   await size(375,667);
   await goto('');
   await checkHero();

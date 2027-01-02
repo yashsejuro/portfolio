@@ -1,6 +1,6 @@
 /* =====================================================================
-   Static layers are painted on approach. A small shared set of brushes
-   handles the portrait, the continuous story line and the sunset accents.
+   Desktop uses the full set of painting tools. Mobile prepares static
+   layers on approach. Both use one brush for the final sunset details.
    ===================================================================== */
 (() => {
 const { Stroke } = Paint;
@@ -12,6 +12,7 @@ const state = { speed: 1, still: false, activity: 0, press: 0 };
 
 /* ---- steps ---------------------------------------------------------- */
 const step = {
+  wash: (el, color) => ({ wash: el, color }),
   // one brush stroke
   stroke: (pg, pts, o, speed) => ({ pg, make: () => new Stroke(pg, pts, o), speed, color: o.c ? o.c[0] : '#888888', width: o.width, press: o.press ?? 1 }),
   // carry on with a stroke that several tasks share
@@ -35,11 +36,20 @@ function instant(t) {
   }
   if (t.run) { t.run(); return complete(t); }
   for (const s of t.steps) {
+    if (s.wash) { washTo(s.wash, 1); continue; }
     const k = s.live = s.live || s.make(); k.paintTo(s.to ? s.to * k.len : k.len);
   }
   agents.forEach(a => a.task === t && a.drop());
   complete(t);
 }
+function washTo(el, progress) {
+  if (progress < 1) el.style.setProperty('--w', (progress * 118).toFixed(1));
+  else {
+    el.classList.remove('wash');
+    el.style.removeProperty('--w');
+  }
+}
+
 /* ---- one brush ------------------------------------------------------ */
 let made = 0;
 class Agent {
@@ -65,17 +75,24 @@ class Agent {
   next(first) {
     const s = this.task.steps[++this.n];
     if (!s) { const t = this.task; this.task = this.s = null; this.state = 'idle'; this.wait = .02; complete(t); return; }
-    this.s = s;
-    this.k = s.live = s.live || s.make();
-    this.u = this.k.u;
-    this.end = s.to ? s.to * this.k.len : this.k.len;
-    const p = this.k.at(this.u), to = { x: p.x + s.pg.x, y: p.y + s.pg.y };
-    this.newSize = clamp(s.width * .84, 9, 330);
+    this.s = s; let to;
+    if (s.wash) {
+      const r = s.wash.getBoundingClientRect(); this.box = { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; to = this.washAt(0);
+      this.newSize = clamp(r.height * .5, 20, 46); this.dur = clamp(r.width / 1100, .3, .75) * (1 + clamp(r.height / 500, 0, .5));
+    } else {
+      this.k = s.live = s.live || s.make(); this.u = this.k.u; this.end = s.to ? s.to * this.k.len : this.k.len;
+      const p = this.k.at(this.u); to = { x: p.x + s.pg.x, y: p.y + s.pg.y }; this.newSize = this.want === 'pencil' ? 11 : clamp(s.width * .84, 9, 330);
+    }
     const d = Math.hypot(to.x - this.x, to.y - this.y);
     this.from = { x: this.x, y: this.y, z: this.z, size: this.size }; this.to = to; this.t = 0;
-    this.fly = first ? clamp(d / 2400, .16, .36) : clamp(d / 3800, .025, .11); this.arc = first ? 90 + this.size * .5 : clamp(d * .35, 6, 80); this.bulge = (this.i % 2 ? 1 : -1) * d * (first ? .16 : .08);
+    // Keep the original stroke speeds, trimming travel between assignments.
+    this.fly = this.task.detailed
+      ? (first ? clamp(d / 2100, .18, .51) : clamp(d / 3700, .025, .34))
+      : (first ? clamp(d / 2400, .16, .36) : clamp(d / 3800, .025, .11));
+    this.arc = first ? 90 + this.size * .5 : clamp(d * .35, 6, 80); this.bulge = (this.i % 2 ? 1 : -1) * d * (first ? .16 : .08);
     this.newPaint = s.color; this.state = 'fly';
   }
+  washAt(f) { const b = this.box; return { x: b.x + b.w * f, y: b.y + b.h * (.5 + .42 * Math.sin(f * 17)) }; }
   get parked() { return this.state === 'idle' && this.wait < -.48; }
   update(dt, rate) {
     if (this.parked) { this.x = this.hx; this.y = this.hy + scrollY; return; }
@@ -85,13 +102,18 @@ class Agent {
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = Math.sin(e * Math.PI) * this.bulge;
       this.x = a.x + dx * e - dy / d * k; this.y = a.y + dy * e + dx / d * k; this.z = a.z * (1 - e) + Math.sin(e * Math.PI) * this.arc;
       this.size = a.size + (this.newSize - a.size) * Math.min(1, e * 1.4); if (t > .3) { this.paint = this.newPaint; this.load = .72; }
-      if (t >= 1) { this.state = 'work'; this.z = 0; }
+      if (t >= 1) { this.state = 'work'; this.f = 0; this.z = 0; }
     } else if (this.state === 'work') {
       press = 1; state.press += this.want === 'wide' ? 3 : 1;
-      const L = this.end, w = this.k.o.width, slow = clamp(Math.min(this.u + w * .25, L - this.u + w * .2) / (w * .9), .32, 1);
-      this.u = Math.min(L, this.u + this.s.speed * slow * dt * rate); this.k.paintTo(this.u);
-      const p = this.k.at(this.u); this.x = p.x + this.s.pg.x; this.y = p.y + this.s.pg.y; this.load = .74 - .4 * this.u / this.k.len; press = this.s.press;
-      if (this.u >= L - .01) this.next();
+      if (this.s.wash) {
+        this.f += dt * rate / this.dur; const p = this.washAt(clamp(this.f, 0, 1)); this.x = p.x; this.y = p.y; washTo(this.s.wash, clamp(this.f, 0, 1)); this.z = 3; press = .6;
+        if (this.f >= 1) this.next();
+      } else {
+        const L = this.end, w = this.k.o.width, slow = clamp(Math.min(this.u + w * .25, L - this.u + w * .2) / (w * .9), .32, 1);
+        this.u = Math.min(L, this.u + this.s.speed * slow * dt * rate); this.k.paintTo(this.u);
+        const p = this.k.at(this.u); this.x = p.x + this.s.pg.x; this.y = p.y + this.s.pg.y; this.load = .74 - .4 * this.u / this.k.len; press = this.s.press;
+        if (this.u >= L - .01) this.next();
+      }
     } else {
       this.wait -= dt;
       if (this.wait < -.06) { // nothing to do: drift off the page
@@ -113,23 +135,39 @@ class Agent {
 function update(dt) {
   const top = scrollY, vh = innerHeight, bottom = top + vh;
   state.press = 0;
+  const open = [];
   for (const t of tasks) {
     if (t.done) continue;
-    // Prepare static paint before it enters the viewport. Avoid building
-    // offscreen sections when a visitor jumps straight to Contact.
     if (!t.busy && (t.pg.y + t.pg.h < top || (top === 0 && t.pg.y >= bottom))) continue;
+    // Decode desktop project textures and the easel one viewport ahead.
+    if (t.prepare && (t.top > bottom + vh || !t.prepare())) continue;
     if (!t.animate) {
       if (t.top < bottom + vh * .4 || t.pg.el.id === 'home') instant(t);
       continue;
     }
-    if (t.top >= bottom && !t.busy) continue;
-    if (state.still || t.bottom < top || t.top >= bottom) {
+    if (t.top >= bottom && !t.busy && !t.wanted) continue;
+    if (state.still || t.bottom < top || (t.top >= bottom && t.busy && !t.wanted)) {
       instant(t);
       continue;
     }
-    if (t.busy || !t.needs.every(n => n.done)) continue;
-    const agent = agents.find(a => (t.agent == null || a.i === t.agent) && !a.task && a.wait <= 0);
-    if (agent) agent.take(t);
+    if (t.busy) continue;
+    if (!t.needs.every(n => n.done)) {
+      // Some full-width background passes extend beyond the screen.
+      for (const n of t.needs) n.wanted = true;
+      continue;
+    }
+    if (t.run) instant(t);
+    else open.push(t);
+  }
+  open.sort((a, b) => a.order - b.order || a.top - b.top);
+  for (const t of open) {
+    let best, distance = Infinity;
+    for (const a of agents) {
+      if (a.task || a.wait > 0 || a.want !== t.kind || (t.agent != null && a.i !== t.agent)) continue;
+      const d = t.detailed ? Math.hypot(a.x - (t.x ?? innerWidth / 2), a.y - t.top) : 0;
+      if (d < distance) { best = a; distance = d; }
+    }
+    if (best) best.take(t);
   }
   for (const a of agents) a.update(dt, state.speed);
   state.activity += (Math.min(1, state.press / 6) - state.activity) * Math.min(1, dt * 10);
